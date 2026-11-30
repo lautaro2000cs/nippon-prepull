@@ -5882,10 +5882,10 @@ function encDetalleHtml(e){
   ];
   // las otras
   const otras = [
-    ['Facilidad de turnos', e.p_turnos],
-    ['Tiempo de espera', e.p_espera],
-    ['Calidad del servicio', e.p_calidad],
-    ['Recomendación (NPS)', e.p_recomienda],
+    ['Facilidad de turnos', e.p_turnos, 'p_turnos'],
+    ['Tiempo de espera', e.p_espera, 'p_espera'],
+    ['Calidad del servicio', e.p_calidad, 'p_calidad'],
+    ['Recomendación (NPS)', e.p_recomienda, 'p_recomienda'],
   ];
   return `
     ${estaAnulada(e) ? `<div style="margin-top:14px;padding:9px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:9px;color:#b91c1c;font-size:13px;font-weight:600">⊘ Esta encuesta fue anulada por el administrador y no cuenta para el promedio.</div>` : ''}
@@ -5896,7 +5896,7 @@ function encDetalleHtml(e){
       </div>
       <div>
         <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;margin-bottom:8px">Otras preguntas</div>
-        <div style="display:flex;flex-direction:column;gap:6px">${otras.map(([l,v])=>chip(l,v,false)).join('')}</div>
+        <div style="display:flex;flex-direction:column;gap:6px">${otras.map(([l,v,k])=>chip(l,v,false,k)).join('')}</div>
         ${e.funciono_ok?`<div style="margin-top:8px;font-size:12px;color:var(--text-3)">¿Vehículo funcionando OK? <b>${escapeHtml(e.funciono_ok)}</b></div>`:''}
       </div>
     </div>
@@ -6074,8 +6074,9 @@ function accionesAdminHtml(e){
   if(!cu || cu.rol !== 'admin') return '';
   const desest = preguntasDesestimadas(e);
   const wid = e.wise_id;
-  // botones para desestimar/restaurar cada una de las 5 preguntas
-  const botonesPreguntas = PREGUNTAS_ASESOR.map(([clave, label]) => {
+  // botones para desestimar/restaurar cada pregunta desestimable
+  // (las 5 del asesor + Fac. para turnos + Tiempo de espera)
+  const botonesPreguntas = PREGUNTAS_DESESTIMABLES.map(([clave, label]) => {
     const activa = desest.includes(clave);
     return `<button onclick="toggleDesestimarPregunta('${encodeURIComponent(wid)}','${clave}')"
       style="font-size:11px;padding:5px 10px;border-radius:7px;cursor:pointer;border:1px solid ${activa?'#dc2626':'var(--border-2)'};background:${activa?'#fef2f2':'#fff'};color:${activa?'#dc2626':'var(--text-2)'}">
