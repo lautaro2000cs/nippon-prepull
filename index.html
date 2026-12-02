@@ -144,6 +144,7 @@ a{color:#c62a27;text-decoration:none}
 .nav-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;color:var(--text-2);font-size:14px;font-weight:500;cursor:pointer;transition:background .15s;border:none;background:none;width:100%;text-align:left;font-family:'Hanken Grotesk',system-ui,sans-serif;letter-spacing:-0.01em}
 .nav-item:hover{background:var(--bg)}
 .nav-item.act{background:var(--accent-tint);color:var(--accent-h);font-weight:600}
+.nav-count{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 7px;border-radius:7px;background:var(--accent);color:#fff;line-height:1.5}
 .nav-item svg{flex-shrink:0;opacity:.75}
 .nav-item.act svg{opacity:1}
 .sidebar-divider{height:1px;background:rgba(0,0,0,.07);margin:14px 0}
@@ -607,6 +608,21 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
 .eq-acc-chip button{border:none;background:none;color:#0f766e;cursor:pointer;font-size:14px;line-height:1;padding:0}
 
 /* ── SERVICE PACK ─────────────────────────────────────── */
+/* ── Asignación de casos · tarjetas ──────────────────── */
+.casos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:12px}
+.caso-card{background:var(--surface);border:1px solid var(--border-1);border-radius:var(--r-card);padding:14px 15px;display:flex;flex-direction:column;gap:9px;cursor:pointer;transition:box-shadow .15s,border-color .15s,transform .15s}
+.caso-card:hover{box-shadow:0 5px 16px rgba(0,0,0,.07);border-color:var(--border-2);transform:translateY(-1px)}
+.caso-card .cc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.caso-card .cc-fecha{font-size:10.5px;color:var(--text-5);font-family:var(--mono);white-space:nowrap}
+.caso-card .cc-cli{font-size:15.5px;font-weight:700;color:var(--text-1);letter-spacing:-.01em;line-height:1.25}
+.caso-card .cc-meta{display:flex;flex-wrap:wrap;gap:6px}
+.caso-card .cc-tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-3);background:var(--track);border-radius:7px;padding:3px 8px}
+.caso-card .cc-tag.mono{font-family:var(--mono);font-weight:600;color:var(--text-2);letter-spacing:.02em}
+.caso-card .cc-coment{font-size:12px;color:var(--text-3);background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:7px 9px;line-height:1.45}
+.caso-card .cc-coment b{color:#b45309;font-weight:600}
+.caso-card .cc-asesor{font-size:12px;color:var(--text-4)}
+.caso-card .cc-asesor b{color:var(--text-2);font-weight:600}
+.caso-card .cc-foot{display:flex;gap:7px;flex-wrap:wrap;border-top:1px solid var(--border-1);padding-top:10px;margin-top:auto}
 .tsp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
 .tsp-kpi{background:#fff;border:1px solid var(--border-1);border-radius:12px;padding:12px 14px}
 .tsp-kpi .k{font-size:11px;font-weight:700;color:var(--text-4);text-transform:uppercase;letter-spacing:.4px}
@@ -792,6 +808,10 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
         <button class="nav-item" id="tab-tsp" style="display:none" onclick="swTab('tsp',this)">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
           Service Pack
+        </button>
+        <button class="nav-item" id="tab-casos" style="display:none" onclick="swTab('casos',this)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+          Asignación de casos <span class="nav-count" id="cnt-tsp-casos" style="display:none">0</span>
         </button>
         <button class="nav-item" id="tab-equip" style="display:none" onclick="eqIrScope('normal',this)">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
@@ -1193,16 +1213,6 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
 
         <!-- TOYOTA SERVICE PACK -->
         <div class="tc" id="tc-tsp">
-          <div class="sub-tabs" id="tsp-subtabs">
-            <button class="sub-tab act" id="subtab-tsp-registro" onclick="swSubTabTsp('registro',this)">
-              Registro <span class="sub-tab-count" id="cnt-tsp-registro">0</span>
-            </button>
-            <button class="sub-tab" id="subtab-tsp-casos" onclick="swSubTabTsp('casos',this)">
-              Asignación de casos <span class="sub-tab-count" id="cnt-tsp-casos">0</span>
-            </button>
-          </div>
-
-          <div class="sub-tc act" id="subtc-tsp-registro">
           <div class="sec-hdr">
             <div class="sec-hdr-left">
               <div class="sec-eyebrow">Posventa · Toyota Service Pack</div>
@@ -1240,10 +1250,10 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
           </div>
 
           <div id="tsp-cont"><div class="loading-spinner"><i class="ti ti-loader-2"></i> Cargando...</div></div>
-          </div><!-- /subtc-tsp-registro -->
+        </div>
 
-          <!-- ASIGNACIÓN DE CASOS -->
-          <div class="sub-tc" id="subtc-tsp-casos">
+        <!-- SERVICE PACK · ASIGNACIÓN DE CASOS -->
+        <div class="tc" id="tc-casos">
             <div class="sec-hdr">
               <div class="sec-hdr-left">
                 <div class="sec-eyebrow">Service Pack · Seguimiento de clientes</div>
@@ -1271,8 +1281,8 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
             </div>
 
             <div id="casos-cont"><div class="loading-spinner"><i class="ti ti-loader-2"></i> Cargando...</div></div>
-          </div><!-- /subtc-tsp-casos -->
         </div>
+
 
         <!-- EQUIPAMIENTO -->
         <div class="tc" id="tc-equip">
@@ -2921,7 +2931,9 @@ async function showApp(){
     eqAplicarScopeLabels();
   }
   const tabTsp = document.getElementById('tab-tsp');
-  if(tabTsp) tabTsp.style.display=enTsp?'':'none';
+  if(tabTsp) tabTsp.style.display=(enTsp && (esAdmin() || can('tsp.ver')))?'':'none';
+  const tabCasos = document.getElementById('tab-casos');
+  if(tabCasos) tabCasos.style.display=(enTsp && casoPuedeVer())?'':'none';
   const tabGar = document.getElementById('tab-garantias');
   if(tabGar) tabGar.style.display=enGarantias?'':'none';
   const tabLav = document.getElementById('tab-lavado');
@@ -2946,7 +2958,7 @@ async function showApp(){
   } else if(enEquip){
     startTab = 'equip';
   } else if(enTsp){
-    startTab = 'tsp';
+    startTab = (esAdmin() || can('tsp.ver')) ? 'tsp' : 'casos';
   } else if(enGarantias){
     startTab = 'garantias';
   } else if(enLavado){
@@ -2999,7 +3011,8 @@ async function showApp(){
     cargarEquip();
     iniciarRealtimeEquip();
   } else if(enTsp){
-    tspInitSubtabs();
+    if(esAdmin() || can('tsp.ver')) cargarTsp();
+    cargarCasos();
   } else if(enGarantias){
     garModeloVista=null; cargarGarantias();
   } else if(enLavado){
@@ -7294,7 +7307,8 @@ function swTab(t,el){
   if(t==='desest') cargarBandejaDesest();
   if(t==='minutas') cargarMinutas();
   if(t==='equip'){ cargarEquip(); iniciarRealtimeEquip(); }
-  if(t==='tsp') tspInitSubtabs();
+  if(t==='tsp') cargarTsp();
+  if(t==='casos') cargarCasos();
   if(t==='garantias'){ garModeloVista=null; cargarGarantias(); }
 }
 function swSubTab(t,el){const cont=document.getElementById('tc-turnos');cont.querySelectorAll('.sub-tab').forEach(b=>b.classList.remove('act'));cont.querySelectorAll('.sub-tc').forEach(c=>c.classList.remove('act'));el.classList.add('act');document.getElementById('subtc-'+t).classList.add('act');if(t==='noshow')renderNoShow();if(t==='historico')renderHistorico();}
@@ -11627,8 +11641,6 @@ function tspRender(){
   });
   const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
   set('tsp-k-total', tspContratos.length);
-  const cntReg=document.getElementById('cnt-tsp-registro');
-  if(cntReg) cntReg.textContent=tspContratos.length;
   set('tsp-k-usados', usados);
   set('tsp-k-tot-serv', totServ);
   set('tsp-k-pend', totServ-usados);
@@ -12003,9 +12015,9 @@ function casosRender(){
                      card('no_tomo','No tomaron','cerrados sin service')+
                      card('','Todos','casos cargados');
   }
-  // contador de la solapa: lo que falta asignar
+  // contador en la barra lateral: lo que falta asignar
   const cnt=document.getElementById('cnt-tsp-casos');
-  if(cnt) cnt.textContent=cuenta('pendiente');
+  if(cnt){ const pend=cuenta('pendiente'); cnt.textContent=pend; cnt.style.display=pend?'':'none'; }
 
   const q=((document.getElementById('casos-q')||{}).value||'').trim().toLowerCase();
   const fsuc=(document.getElementById('casos-fs')||{}).value||'';
@@ -12022,33 +12034,41 @@ function casosRender(){
     return;
   }
 
-  cont.innerHTML='<div class="table-wrap"><table><thead><tr>'+
-    '<th style="width:10%">Cargado</th><th style="width:17%">Cliente</th><th style="width:9%">Dominio</th>'+
-    '<th style="width:10%">Sucursal</th><th style="width:11%">Teléfono</th><th style="width:15%">Estado</th>'+
-    '<th style="width:13%">Asesor</th><th style="width:15%;text-align:right"></th>'+
-    '</tr></thead><tbody>'+
-    filas.map(c=>{
-      const cs=casoComents(c);
-      const ult=cs.length?cs[cs.length-1]:null;
-      const puedeTomar = casoEstado(c)==='pendiente' && casoPuedeTomar();
-      return '<tr style="cursor:pointer" onclick="casoAbrirDet('+c.id+')">'+
-        '<td style="font-size:12px;color:var(--text-4)">'+casoEsc(casoFechaHora(c.creado_en))+'</td>'+
-        '<td style="font-weight:600">'+casoEsc(c.cliente||'—')+
-          (ult?'<div style="font-size:11px;color:var(--text-4);font-weight:400;margin-top:2px">'+casoEsc(ult.texto.length>42?ult.texto.slice(0,42)+'…':ult.texto)+'</div>':'')+'</td>'+
-        '<td style="font-family:var(--mono)">'+casoEsc(c.dominio||'—')+'</td>'+
-        '<td>'+casoEsc(c.sucursal||'—')+'</td>'+
-        '<td style="font-family:var(--mono);font-size:12px">'+casoEsc(c.telefono||'—')+'</td>'+
-        '<td>'+casoPill(c)+(cs.length?' <span style="font-size:11px;color:var(--text-4)">'+cs.length+'</span>':'')+'</td>'+
-        '<td style="font-size:12px">'+casoEsc(c.tomado_por||'—')+'</td>'+
-        '<td style="text-align:right;white-space:nowrap" onclick="event.stopPropagation()">'+
-          (puedeTomar
-            ? '<button class="btn-sm" onclick="casoTomarDirecto('+c.id+')" style="border:1px solid #16a34a;background:#f0fdf4;color:#15803d;font-weight:600"><i class="ti ti-hand-click" style="font-size:13px;vertical-align:-2px"></i> Tomar</button> '
-            : '')+
-          '<button class="btn-sm" title="Ver / comentar" onclick="casoAbrirDet('+c.id+')"><i class="ti ti-message-2"></i></button>'+
-        '</td>'+
-      '</tr>';
-    }).join('')+
-    '</tbody></table></div>';
+  cont.innerHTML='<div class="casos-grid">'+filas.map(c=>{
+    const cs=casoComents(c);
+    const ult=cs.length?cs[cs.length-1]:null;
+    const est=casoEstado(c);
+    const puedeTomar = est==='pendiente' && casoPuedeTomar();
+    const tel=String(c.telefono||'').replace(/[^0-9+]/g,'');
+    return '<div class="caso-card" onclick="casoAbrirDet('+c.id+')">'+
+      '<div class="cc-top">'+casoPill(c)+'<span class="cc-fecha">'+casoEsc(casoFechaHora(c.creado_en))+'</span></div>'+
+      '<div class="cc-cli">'+casoEsc(c.cliente||'Sin nombre')+'</div>'+
+      '<div class="cc-meta">'+
+        '<span class="cc-tag mono"><i class="ti ti-car" style="font-size:12px"></i> '+casoEsc(c.dominio||'—')+'</span>'+
+        '<span class="cc-tag"><i class="ti ti-map-pin" style="font-size:12px"></i> '+casoEsc(c.sucursal||'—')+'</span>'+
+      '</div>'+
+      (tel
+        ? '<a href="tel:'+casoEsc(tel)+'" onclick="event.stopPropagation()" class="cc-tag mono" style="align-self:flex-start;text-decoration:none"><i class="ti ti-phone" style="font-size:12px"></i> '+casoEsc(c.telefono)+'</a>'
+        : '')+
+      (c.observaciones && est==='pendiente'
+        ? '<div class="cc-coment"><b>Citas:</b> '+casoEsc(c.observaciones.length>90?c.observaciones.slice(0,90)+'…':c.observaciones)+'</div>'
+        : '')+
+      (ult
+        ? '<div class="cc-coment"><b>'+casoEsc(ult.autor||'—')+':</b> '+casoEsc(ult.texto.length>90?ult.texto.slice(0,90)+'…':ult.texto)+'</div>'
+        : '')+
+      '<div class="cc-asesor">'+
+        (c.tomado_por
+          ? 'Lo tomó <b>'+casoEsc(c.tomado_por)+'</b>'+(cs.length?(' · '+cs.length+(cs.length===1?' comentario':' comentarios')):'')
+          : 'Cargado por <b>'+casoEsc(c.creado_por||'—')+'</b>')+
+      '</div>'+
+      '<div class="cc-foot" onclick="event.stopPropagation()">'+
+        (puedeTomar
+          ? '<button class="btn-sm" onclick="casoTomarDirecto('+c.id+')" style="border:1px solid #16a34a;background:#f0fdf4;color:#15803d;font-weight:600"><i class="ti ti-hand-click" style="font-size:13px;vertical-align:-2px"></i> Tomar caso</button>'
+          : '')+
+        '<button class="btn-sm" onclick="casoAbrirDet('+c.id+')"><i class="ti ti-message-2" style="font-size:13px;vertical-align:-2px"></i> '+(est==='pendiente'?'Ver detalle':'Seguimiento')+'</button>'+
+      '</div>'+
+    '</div>';
+  }).join('')+'</div>';
 }
 
 function casoFiltrar(k){ casoFiltroEstado = (casoFiltroEstado===k ? '' : k); casosRender(); }
@@ -12249,32 +12269,6 @@ async function casoBorrar(){
     await cargarCasos();
     showToast('Caso eliminado.');
   }catch(e){ err.textContent='Error: '+(e.message||e); err.style.display='block'; }
-}
-
-// ── Solapas del módulo Service Pack ──
-function swSubTabTsp(t, el){
-  const cont=document.getElementById('tc-tsp');
-  cont.querySelectorAll('.sub-tab').forEach(b=>b.classList.remove('act'));
-  cont.querySelectorAll('.sub-tc').forEach(c=>c.classList.remove('act'));
-  if(el) el.classList.add('act');
-  const sec=document.getElementById('subtc-tsp-'+t);
-  if(sec) sec.classList.add('act');
-  if(t==='casos') cargarCasos(); else cargarTsp();
-}
-
-// Muestra sólo las solapas que el usuario puede ver y abre la primera
-function tspInitSubtabs(){
-  const verReg = esAdmin() || can('tsp.ver');
-  const verCas = casoPuedeVer();
-  const bReg=document.getElementById('subtab-tsp-registro');
-  const bCas=document.getElementById('subtab-tsp-casos');
-  if(bReg) bReg.style.display = verReg ? '' : 'none';
-  if(bCas) bCas.style.display = verCas ? '' : 'none';
-  const subs=document.getElementById('tsp-subtabs');
-  if(subs) subs.style.display = (verReg && verCas) ? '' : 'none';
-  // el que no puede ver el registro arranca directo en casos
-  if(verReg) swSubTabTsp('registro', bReg);
-  else if(verCas) swSubTabTsp('casos', bCas);
 }
 
 function showToast(msg){const t=document.getElementById("toast");const m=document.getElementById("toast-msg");if(!t||!m)return;m.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
