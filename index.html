@@ -9645,6 +9645,14 @@ function eqFmtFechaTs(ts){
   const d=new Date(ts);
   return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
 }
+// Fecha + hora completas, para dejar constancia de cuándo se hizo algo
+// (ej: cuándo se tildó la Pre-Or en SIAC). Formato: 03/12/26 11:18
+function eqFmtFechaHora(ts){
+  if(!ts) return '';
+  const d=new Date(ts); if(isNaN(d)) return '';
+  const p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
 function eqFmtDia(f){ const d=new Date(f+'T00:00:00');
   const D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'], M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   return D[d.getDay()]+' '+d.getDate()+' '+M[d.getMonth()]; }
@@ -9815,7 +9823,7 @@ function eqPorDia(arr, desc){
       '<span style="font-weight:400;color:var(--text-5)"> · '+n+' '+(n===1?'turno':'turnos')+' · '+eqFmtHoras(hs)+'</span></div>'+
       '<div class="table-wrap"><table><thead><tr>'+
       '<th style="width:20%">Cliente</th><th style="width:12%">Chasis/Pat.</th>'+
-      '<th>Qué se vendió</th><th style="width:8%">Dur.</th><th style="width:10%;text-align:center">Equipada</th><th style="width:11%;text-align:center">Pre-Or SIAC</th><th style="width:9%"></th>'+
+      '<th>Qué se vendió</th><th style="width:8%">Dur.</th><th style="width:9%;text-align:center">Equipada</th><th style="width:13%;text-align:center">Pre-Or SIAC</th><th style="width:9%"></th>'+
       '</tr></thead><tbody>'+g[f].map(function(p){
         return '<tr class="'+(p.prioridad==='urgente'?'eq-urg':'')+(p.equipada?' eq-ok':'')+'">'+
         '<td><strong>'+eqEsc(p.cliente)+'</strong>'+
@@ -9878,6 +9886,8 @@ function eqExportarExcel(){
     'Prospecto':       p.nro_prosp || '',
     'Equipada':        p.equipada ? 'Sí' : 'No',
     'Pre-Or SIAC':     p.preor_siac ? 'Sí' : 'No',
+    'Pre-Or SIAC · cuándo': p.preor_siac ? eqFmtFechaHora(p.preor_siac_en) : '',
+    'Pre-Or SIAC · quién':  p.preor_siac ? (p.preor_siac_por || '') : '',
     'Vendedor':        p.vendedor || '',
   }));
 
@@ -9906,7 +9916,7 @@ function eqExportarExcel(){
 
   ws['!cols'] = [
     {wch:13},{wch:11},{wch:14},{wch:26},{wch:14},{wch:40},
-    {wch:10},{wch:13},{wch:9},{wch:15},{wch:12},{wch:12},{wch:10},{wch:12},{wch:20},
+    {wch:10},{wch:13},{wch:9},{wch:15},{wch:12},{wch:12},{wch:10},{wch:12},{wch:17},{wch:18},{wch:20},
   ];
   const wb = XLSX.utils.book_new();
   const hojaNom = (eqScope==='especial') ? 'Ventas Especiales' : 'Equipamiento';
@@ -10984,14 +10994,21 @@ function eqPreorCell(p){
   if(eqEsExterno(p)) return '<span style="color:var(--text-5);font-size:12px" title="No aplica en ventas externas">—</span>';
   const puede = eqPuedeMarcarPreor();
   const on = !!p.preor_siac;
-  const ttl = on && p.preor_siac_por ? ' title="Actualizada en SIAC por '+eqEsc(p.preor_siac_por)+(p.preor_siac_en?' · '+eqFmtFechaTs(p.preor_siac_en):'')+'"' : '';
+  const ttl = on && p.preor_siac_por ? ' title="Actualizada en SIAC por '+eqEsc(p.preor_siac_por)+(p.preor_siac_en?' · '+eqFmtFechaHora(p.preor_siac_en):'')+'"' : '';
+  // Constancia visible: cuándo se tildó y quién, sin depender de pasar el mouse
+  const sello = on && p.preor_siac_en
+    ? '<div style="font-size:10.5px;color:var(--text-4);font-family:var(--mono);line-height:1.35;margin-top:3px;white-space:nowrap">'+
+        eqEsc(eqFmtFechaHora(p.preor_siac_en))+
+        (p.preor_siac_por?'<div style="font-family:inherit;font-size:10px;color:var(--text-5)">'+eqEsc(p.preor_siac_por)+'</div>':'')+
+      '</div>'
+    : '';
   if(puede){
     return '<input type="checkbox" '+(on?'checked':'')+ttl+
            ' onchange="eqTogglePreorSiac(\''+p.id+'\',this.checked)"'+
-           ' style="width:19px;height:19px;accent-color:#1f5fa8;cursor:pointer;vertical-align:middle">';
+           ' style="width:19px;height:19px;accent-color:#1f5fa8;cursor:pointer;vertical-align:middle">'+sello;
   }
   return on
-    ? '<span class="pill" style="background:#e6f0fb;color:#1f5fa8"'+ttl+'><i class="ti ti-check" style="font-size:11px;vertical-align:-1px"></i> Sí</span>'
+    ? '<span class="pill" style="background:#e6f0fb;color:#1f5fa8"'+ttl+'><i class="ti ti-check" style="font-size:11px;vertical-align:-1px"></i> Sí</span>'+sello
     : '<span style="color:var(--text-5);font-size:12px">—</span>';
 }
 async function eqTogglePreorSiac(id, checked){
