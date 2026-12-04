@@ -1261,6 +1261,10 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
                 <div class="tb-sub" id="casos-sub" style="margin-top:4px"></div>
               </div>
               <div class="hdr-actions" style="display:flex;gap:8px;align-items:center">
+                <button class="btn-sm" id="casos-btn-import" onclick="casoImportarElegir()" title="Importar el Excel de derivados" style="display:none">
+                  <i class="ti ti-file-spreadsheet" style="font-size:13px;vertical-align:-2px"></i> Importar Excel
+                </button>
+                <input type="file" id="casos-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="casoImportarArchivo(event)">
                 <button class="btn-sm" id="casos-btn-nuevo" onclick="casoAbrirAlta()" style="display:none;border:1px solid var(--accent);background:var(--accent-tint);color:var(--accent-h);font-weight:600">
                   <i class="ti ti-plus" style="font-size:13px;vertical-align:-2px"></i> Nuevo caso
                 </button>
@@ -11975,6 +11979,8 @@ function casoComents(c){
 async function cargarCasos(){
   const btn=document.getElementById('casos-btn-nuevo');
   if(btn) btn.style.display = casoPuedeCrear() ? '' : 'none';
+  const btnImp=document.getElementById('casos-btn-import');
+  if(btnImp) btnImp.style.display = casoPuedeCrear() ? '' : 'none';
   const sub=document.getElementById('casos-sub');
   if(sub) sub.textContent='Citas carga el caso y queda pendiente. El asesor de servicio lo toma y deja el seguimiento de si el cliente tomó el service.';
 
@@ -12014,6 +12020,8 @@ function casosRender(){
   if(!cont) return;
   const btn=document.getElementById('casos-btn-nuevo');
   if(btn) btn.style.display = casoPuedeCrear() ? '' : 'none';
+  const btnImp=document.getElementById('casos-btn-import');
+  if(btnImp) btnImp.style.display = casoPuedeCrear() ? '' : 'none';
 
   const base=casosBase();
   const cuenta=k=>base.filter(c=>casoEstado(c)===k).length;
@@ -12136,6 +12144,131 @@ async function casoGuardarAlta(){
     err.textContent='Error: '+(e.message||e); err.style.display='block';
   }finally{
     btn.disabled=false; btn.textContent='Guardar';
+  }
+}
+
+
+// ── Importar el Excel de derivados (interesados en Service Pack) ──
+// Lee el archivo tal como lo manda Toyota: Nombre del cliente, Teléfono,
+// Patente, Vehículo, Sucursal, Fecha de contacto, Fecha de derivación.
+// Carga un caso pendiente por fila y saltea las patentes que ya están.
+const CASO_SUC_ALIAS = { 'casa central':'Perticone', 'central':'Perticone', 'neuquen':'Perticone', 'casacentral':'Perticone' };
+
+function casoNormTxt(s){
+  return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+}
+// Lleva la sucursal del Excel a una de las del sistema
+function casoNormSuc(s){
+  const n=casoNormTxt(s);
+  if(!n) return '';
+  const exacta=SUCURSALES.find(x=>casoNormTxt(x)===n);
+  if(exacta) return exacta;
+  if(CASO_SUC_ALIAS[n]) return CASO_SUC_ALIAS[n];
+  return String(s).trim();
+}
+function casoFechaCelda(v){
+  if(v==null || v==='') return '';
+  if(v instanceof Date && !isNaN(v)){
+    const p=n=>String(n).padStart(2,'0');
+    return p(v.getDate())+'/'+p(v.getMonth()+1)+'/'+v.getFullYear()+' '+p(v.getHours())+':'+p(v.getMinutes());
+  }
+  return String(v).trim();
+}
+// Busca una columna por palabras clave en el encabezado
+function casoCol(fila, claves){
+  const keys=Object.keys(fila);
+  for(const c of claves){
+    const k=keys.find(x=>casoNormTxt(x)===casoNormTxt(c));
+    if(k) return k;
+  }
+  for(const c of claves){
+    const k=keys.find(x=>casoNormTxt(x).includes(casoNormTxt(c)));
+    if(k) return k;
+  }
+  return null;
+}
+
+function casoImportarElegir(){
+  if(!casoPuedeCrear()) return;
+  const inp=document.getElementById('casos-file');
+  if(inp){ inp.value=''; inp.click(); }
+}
+
+async function casoImportarArchivo(ev){
+  const file=(ev.target.files||[])[0];
+  if(!file) return;
+  if(typeof XLSX==='undefined'){ alert('No se pudo cargar el lector de Excel. Recargá la página (Ctrl + F5) e intentá de nuevo.'); return; }
+  try{
+    const buf=await file.arrayBuffer();
+    const wb=XLSX.read(new Uint8Array(buf),{type:'array',cellDates:true});
+    const hoja=wb.Sheets[wb.SheetNames[0]];
+    const filas=XLSX.utils.sheet_to_json(hoja,{defval:''});
+    if(!filas.length){ alert('El archivo no tiene filas para importar.'); return; }
+
+    const f0=filas[0];
+    const cCli=casoCol(f0,['Nombre del cliente','Cliente','Nombre']);
+    const cTel=casoCol(f0,['Teléfono','Telefono','Tel','Celular']);
+    const cPat=casoCol(f0,['Patente','Dominio']);
+    const cSuc=casoCol(f0,['Sucursal']);
+    const cVeh=casoCol(f0,['Vehículo','Vehiculo','Modelo']);
+    const cDer=casoCol(f0,['Fecha de derivación','Fecha de derivacion','Derivación','Derivacion']);
+    if(!cCli || !cPat){
+      alert('No encontré las columnas del cliente y la patente.\n\nEl archivo tiene que tener al menos "Nombre del cliente" y "Patente".');
+      return;
+    }
+
+    // Lo que ya está cargado, por patente
+    const yaHay=new Set(tspCasos.map(c=>casoNormTxt(c.dominio)).filter(Boolean));
+    const nuevos=[], repetidos=[], incompletos=[];
+    const vistos=new Set();
+
+    filas.forEach(f=>{
+      const cliente=String(f[cCli]||'').trim();
+      const dominio=String(f[cPat]||'').trim().toUpperCase();
+      const telefono=cTel?String(f[cTel]||'').trim():'';
+      const sucursal=cSuc?casoNormSuc(f[cSuc]):'';
+      if(!cliente || !dominio){ return; }
+      if(!telefono || !sucursal){ incompletos.push(cliente+' ('+dominio+')'); return; }
+      const key=casoNormTxt(dominio);
+      if(yaHay.has(key) || vistos.has(key)){ repetidos.push(cliente+' ('+dominio+')'); return; }
+      vistos.add(key);
+      const veh=cVeh?String(f[cVeh]||'').trim():'';
+      const der=cDer?casoFechaCelda(f[cDer]):'';
+      const obs=[veh, der?('derivado '+der):''].filter(Boolean).join(' · ');
+      nuevos.push({
+        cliente, dominio, sucursal, telefono,
+        observaciones: obs||null,
+        estado:'pendiente',
+        creado_por:(cu&&cu.nombre)||'Importado del Excel',
+        creado_por_user:(cu&&cu.username)||null
+      });
+    });
+
+    if(!nuevos.length){
+      alert('No hay casos nuevos para cargar.\n\n'+
+        (repetidos.length?('Ya estaban cargados: '+repetidos.length+'.\n'):'')+
+        (incompletos.length?('Sin teléfono o sucursal: '+incompletos.length+'.'):''));
+      return;
+    }
+
+    const resumen='Se van a cargar '+nuevos.length+' caso'+(nuevos.length===1?'':'s')+' como pendientes.\n\n'+
+      (repetidos.length?('Se saltean '+repetidos.length+' que ya estaban cargados.\n'):'')+
+      (incompletos.length?('Se saltean '+incompletos.length+' sin teléfono o sin sucursal.\n'):'')+
+      '\n¿Confirmás?';
+    if(!confirm(resumen)) return;
+
+    // De a 200 por las dudas, si el archivo es grande
+    for(let i=0;i<nuevos.length;i+=200){
+      const {error}=await sb.from('tsp_casos').insert(nuevos.slice(i,i+200));
+      if(error) throw error;
+    }
+    await cargarCasos();
+    showToast('Se cargaron '+nuevos.length+' casos pendientes.');
+  }catch(e){
+    console.error(e);
+    alert('No se pudo importar: '+(e.message||e));
+  }finally{
+    ev.target.value='';
   }
 }
 
