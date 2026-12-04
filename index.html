@@ -1891,7 +1891,7 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
         <select id="eqa-especial"><option value="no">No</option><option value="si">Sí — va a Ventas Especiales</option></select></div>
       <div><label>Vendedor</label><input type="text" id="eqa-vendedor"/></div>
       <div><label>Duración estimada</label>
-        <select id="eqa-tiempo"><option value="">Seleccionar...</option><option>15MIN</option><option>30MIN</option><option>45MIN</option><option>1HS</option><option>2HS</option><option>3HS</option><option>4HS</option><option>5HS</option><option>6HS</option></select></div>
+        <select id="eqa-tiempo"><option value="">Seleccionar...</option><option>10MIN</option><option>15MIN</option><option>20MIN</option><option>30MIN</option><option>45MIN</option><option>1HS</option><option>1HS 30MIN</option><option>2HS</option><option>2HS 30MIN</option><option>3HS</option><option>3HS 30MIN</option><option>4HS</option><option>4HS 30MIN</option><option>5HS</option><option>5HS 30MIN</option><option>6HS</option><option>6HS 30MIN</option><option>7HS</option><option>7HS 30MIN</option><option>8HS</option></select></div>
       <div><label>Código de turno</label>
         <select id="eqa-cod"><option value="">Seleccionar...</option><option>EQ OR</option><option>EQP OR</option><option>EQS OR</option><option>EQK OR</option><option>EQU OR</option></select></div>
       <div class="full"><label>Observaciones</label><input type="text" id="eqa-obs" placeholder="Lo que stock o turnos deberían saber"/></div>
@@ -2014,11 +2014,12 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
       <div>
         <label style="display:block;font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">Fecha del turno</label>
         <div style="display:flex;gap:8px;align-items:center">
-          <input type="date" id="eq-mo-fecha" style="flex:1"/>
+          <input type="date" id="eq-mo-fecha" style="flex:1" onchange="eqPintarOcupacion()" oninput="eqPintarOcupacion()"/>
           <button type="button" class="btn-cancel" id="eq-mo-quitar" onclick="eqQuitarTurno()" style="display:none;white-space:nowrap;color:var(--accent);border-color:rgba(224,50,47,.35)">
             <i class="ti ti-calendar-x" style="font-size:13px;vertical-align:-2px"></i> Quitar turno
           </button>
         </div>
+        <div id="eq-mo-ocup" style="display:none;margin-top:9px"></div>
       </div>
     </div>
 
@@ -7888,7 +7889,7 @@ function renderUsers(){
 let RP_ROLES = [];         // [{id,label,acceso_total,orden}]
 let RP_PERMISOS = [];      // [{clave,modulo,descripcion,orden}]
 let RP_ASIGNADOS = new Set(); // 'rolId|permiso'
-const RP_MOD_LABEL = { prepull:'Pre Pull', encuestas:'Encuestas', minutas:'Minutas' };
+const RP_MOD_LABEL = { prepull:'Pre Pull', encuestas:'Encuestas', minutas:'Minutas', equipamiento:'Equipamiento', tsp:'Service Pack', garantias:'Garantías', lavado:'Lavado', auditorias:'Auditorías', procedimientos:'Procedimientos', compras:'Compras' };
 
 async function cargarRolesPermisos(){
   const cont = document.getElementById('panel-roles-permisos');
@@ -8080,7 +8081,7 @@ function renderExtrasUsr(checkedExtra){
   const rol=document.getElementById('f-usr-rol').value;
   if(!RP_PERMISOS || !RP_PERMISOS.length){ cont.innerHTML='<span style="font-size:12px;color:var(--text-4)">Cargá la matriz de permisos para elegir extras.</span>'; return; }
 
-  const MODL={prepull:'Pre Pull',encuestas:'Encuestas',minutas:'Minutas'};
+  const MODL=RP_MOD_LABEL;
   const mods=[]; RP_PERMISOS.forEach(p=>{ if(!mods.includes(p.modulo)) mods.push(p.modulo); });
   let html='';
   mods.forEach(m=>{
@@ -9677,6 +9678,76 @@ function eqFmtHoras(h){
   return ((H?H+'h':'')+(M?(H?' ':'')+M+'min':'')) || '—';
 }
 
+// ── Capacidad del taller ──────────────────────────────────────
+// 5 técnicos × 7,5 horas = 37,5 horas de trabajo por día.
+// Si cambia la dotación, se cambia acá y se actualiza en todos lados.
+const EQ_TECNICOS        = 5;
+const EQ_HS_POR_TECNICO  = 7.5;
+const EQ_CAPACIDAD_DIA   = EQ_TECNICOS * EQ_HS_POR_TECNICO;   // 37,5 h
+
+// Horas ya comprometidas en un día. Cuenta los turnos de las dos solapas
+// (Equipamiento y Ventas Especiales), porque son los mismos técnicos.
+// No cuenta anulados ni los que no vinieron.
+function eqHsDelDia(fecha, excluirId){
+  if(!fecha) return 0;
+  return (eqPedidos||[])
+    .filter(p => p.fecha===fecha && !p.anulado && !p.no_show && p.id!==excluirId)
+    .reduce((a,p) => a + eqAHoras(p.tiempo_trabajo), 0);
+}
+// Resumen de ocupación de un día
+function eqOcupacion(fecha, extraHs, excluirId){
+  const hs = eqHsDelDia(fecha, excluirId) + (extraHs||0);
+  const pct = EQ_CAPACIDAD_DIA ? Math.round(hs / EQ_CAPACIDAD_DIA * 100) : 0;
+  return { hs, pct, libre: Math.max(0, EQ_CAPACIDAD_DIA - hs), excedido: hs > EQ_CAPACIDAD_DIA };
+}
+// Verde hasta 75%, ámbar hasta 100%, rojo si se pasa
+function eqColorOcup(pct){
+  if(pct > 100) return '#c62a27';
+  if(pct >= 75) return '#b45309';
+  return '#15803d';
+}
+// Barrita de ocupación
+function eqBarraOcup(pct, alto){
+  const c=eqColorOcup(pct), w=Math.min(100, pct);
+  return '<div style="height:'+(alto||5)+'px;background:var(--track);border-radius:999px;overflow:hidden">'+
+         '<div style="height:100%;width:'+w+'%;background:'+c+';border-radius:999px"></div></div>';
+}
+
+// En el modal de turno: cómo queda ese día si se asigna este trabajo acá.
+function eqPintarOcupacion(){
+  const cont=document.getElementById('eq-mo-ocup');
+  if(!cont) return;
+  const fEl=document.getElementById('eq-mo-fecha');
+  const fecha=fEl?fEl.value:'';
+  if(!fecha || !eqAbierto){ cont.style.display='none'; return; }
+
+  const propias = eqAHoras(eqAbierto.tiempo_trabajo);
+  // Lo que hay ese día sin contar este pedido (por si ya estaba turnado ahí)
+  const base = eqOcupacion(fecha, 0, eqAbierto.id);
+  const con  = eqOcupacion(fecha, propias, eqAbierto.id);
+  const c    = eqColorOcup(con.pct);
+
+  cont.style.display='block';
+  cont.innerHTML =
+    '<div style="border:1px solid var(--border-1);border-radius:10px;padding:10px 12px;background:var(--surface-sub,#faf9f7)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">'+
+        '<span style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-4);font-weight:700">Ocupación del taller</span>'+
+        '<span style="font-size:14px;font-weight:700;color:'+c+'">'+con.pct+'%</span>'+
+      '</div>'+
+      eqBarraOcup(con.pct, 7)+
+      '<div style="font-size:12px;color:var(--text-3);margin-top:7px;line-height:1.5">'+
+        eqFmtHoras(con.hs)+' de '+eqFmtHoras(EQ_CAPACIDAD_DIA)+
+        ' <span style="color:var(--text-5)">('+EQ_TECNICOS+' técnicos)</span>'+
+        (propias?'<br><span style="color:var(--text-4)">Ya hay '+eqFmtHoras(base.hs)+' y este trabajo suma '+eqFmtHoras(propias)+'.</span>':'')+
+      '</div>'+
+      (con.excedido
+        ? '<div style="margin-top:7px;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600">'+
+            'Ese día se pasa por '+eqFmtHoras(con.hs-EQ_CAPACIDAD_DIA)+'. Igual podés turnarlo si hacen horas extra.'+
+          '</div>'
+        : '<div style="margin-top:5px;font-size:12px;color:'+c+';font-weight:600">Quedarían '+eqFmtHoras(con.libre)+' libres</div>')+
+    '</div>';
+}
+
 // en qué paso del circuito está el pedido
 function eqPaso(p){
   if(p.anulado) return 'anulado';
@@ -9810,11 +9881,16 @@ function eqPorDia(arr, desc){
   const resumen='<div class="eq-resumen">'+dias.map(function(f){
     const n=g[f].length, hs=g[f].reduce((a,p)=>a+eqAHoras(p.tiempo_trabajo),0);
     const urg=g[f].filter(p=>p.prioridad==='urgente').length;
-    return '<button class="eq-rdia'+(f===h?' esHoy':'')+'" onclick="eqIrADia(\''+f+'\')">'+
+    const oc=eqOcupacion(f);
+    return '<button class="eq-rdia'+(f===h?' esHoy':'')+'" onclick="eqIrADia(\''+f+'\')"'+
+      ' title="Ocupación del taller: '+oc.pct+'% · '+eqFmtHoras(oc.hs)+' de '+eqFmtHoras(EQ_CAPACIDAD_DIA)+'">'+
       '<div class="rf">'+eqFmtDia(f)+(f===h?' · hoy':'')+'</div>'+
       '<div class="rn">'+n+'</div>'+
       '<div class="rh">'+(n===1?'turno':'turnos')+' · '+eqFmtHoras(hs)+
-        (urg?' · <span style="color:#c62a27">'+urg+' urg.</span>':'')+'</div></button>';
+        (urg?' · <span style="color:#c62a27">'+urg+' urg.</span>':'')+'</div>'+
+      '<div style="margin-top:5px">'+eqBarraOcup(oc.pct)+
+        '<div style="font-size:10.5px;color:'+eqColorOcup(oc.pct)+';font-weight:600;margin-top:3px">'+oc.pct+'% ocupado</div>'+
+      '</div></button>';
   }).join('')+'</div>';
 
   const total=arr.length, totalHs=arr.reduce((a,p)=>a+eqAHoras(p.tiempo_trabajo),0);
@@ -9823,11 +9899,15 @@ function eqPorDia(arr, desc){
 
   return resumen+tot+dias.map(function(f){
     const n=g[f].length, hs=g[f].reduce((a,p)=>a+eqAHoras(p.tiempo_trabajo),0);
+    const oc=eqOcupacion(f);
     return '<div class="eq-daygroup" id="eq-d-'+f+'">'+eqFmtDia(f)+
-      '<span style="font-weight:400;color:var(--text-5)"> · '+n+' '+(n===1?'turno':'turnos')+' · '+eqFmtHoras(hs)+'</span></div>'+
+      '<span style="font-weight:400;color:var(--text-5)"> · '+n+' '+(n===1?'turno':'turnos')+' · '+eqFmtHoras(hs)+'</span>'+
+      '<span style="font-weight:600;color:'+eqColorOcup(oc.pct)+';font-size:12.5px"> · '+oc.pct+'% ocupado'+
+        (oc.excedido ? ' · se pasa '+eqFmtHoras(oc.hs-EQ_CAPACIDAD_DIA) : ' · quedan '+eqFmtHoras(oc.libre))+
+      '</span></div>'+
       '<div class="table-wrap"><table><thead><tr>'+
       '<th style="width:20%">Cliente</th><th style="width:12%">Chasis/Pat.</th>'+
-      '<th>Qué se vendió</th><th style="width:8%">Dur.</th><th style="width:9%;text-align:center">Equipada</th><th style="width:13%;text-align:center">Pre-Or SIAC</th><th style="width:9%"></th>'+
+      '<th>Qué se vendió</th><th style="width:10%">Dur.</th><th style="width:9%;text-align:center">Equipada</th><th style="width:13%;text-align:center">Pre-Or SIAC</th><th style="width:9%"></th>'+
       '</tr></thead><tbody>'+g[f].map(function(p){
         return '<tr class="'+(p.prioridad==='urgente'?'eq-urg':'')+(p.equipada?' eq-ok':'')+'">'+
         '<td><strong>'+eqEsc(p.cliente)+'</strong>'+
@@ -9839,7 +9919,7 @@ function eqPorDia(arr, desc){
           (p.vendedor?'<div style="font-size:11px;color:var(--text-5)">'+eqEsc(p.vendedor)+'</div>':'')+'</td>'+
         '<td>'+eqEsc(p.trabajo)+
           (p.estado_stock==='pedido'?'<div class="eq-dias" style="color:#1f5fa8">pieza en camino · llega '+fmtD(p.eta_pieza)+'</div>':'')+'</td>'+
-        '<td>'+(p.tiempo_trabajo?'<span class="eq-chip">'+eqEsc(p.tiempo_trabajo)+'</span>':'—')+'</td>'+
+        '<td style="white-space:nowrap">'+(p.tiempo_trabajo?'<span class="eq-chip" style="white-space:nowrap">'+eqEsc(p.tiempo_trabajo)+'</span>':'—')+'</td>'+
         '<td style="text-align:center">'+eqEquipCell(p)+'</td>'+
         '<td style="text-align:center">'+eqPreorCell(p)+'</td>'+
         '<td style="white-space:nowrap">'+eqBtn(p)+eqEditFila(p)+eqMoverFila(p)+eqNoShowFila(p)+eqDel(p)+'</td></tr>';
@@ -11416,6 +11496,10 @@ async function eqAbrir(id){
     // Si ya está turnado: se puede cambiar la fecha o quitar el turno.
     const lbl=document.getElementById('eq-mo-turno-lbl');
     if(lbl) lbl.textContent = p.fecha ? 'Turno asignado · podés cambiar la fecha o quitarlo' : 'Asignar turno';
+    eqPintarOcupacion();
+  } else {
+    const oc=document.getElementById('eq-mo-ocup');
+    if(oc) oc.style.display='none';
   }
   const qb=document.getElementById('eq-mo-quitar');
   if(qb) qb.style.display = (verTurno && p.fecha) ? '' : 'none';
