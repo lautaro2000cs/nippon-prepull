@@ -574,7 +574,7 @@ tbody td{padding:11px 12px;vertical-align:middle}
 .eq-seg.on-amar{background:#fbf1de;border-color:#d99b0b;color:#9a6a08}
 .eq-seg.on-gris{background:#efeeeb;border-color:var(--text-4);color:var(--text-2)}
 .eq-resumen{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
-.eq-rdia{flex:none;min-width:118px;background:var(--surface-sub,#faf9f7);border:1px solid var(--border-1);border-radius:11px;padding:9px 11px;cursor:pointer;text-align:left;font-family:inherit}
+.eq-rdia{flex:none;min-width:146px;background:var(--surface-sub,#faf9f7);border:1px solid var(--border-1);border-radius:11px;padding:9px 11px;cursor:pointer;text-align:left;font-family:inherit}
 .eq-rdia:hover{border-color:var(--border-2)}
 .eq-rdia.esHoy{border-color:var(--accent);background:var(--accent-tint)}
 .eq-rdia .rf{font-size:11px;font-weight:700;color:var(--text-4);white-space:nowrap}
@@ -9886,10 +9886,12 @@ function eqPorDia(arr, desc){
       ' title="Ocupación del taller: '+oc.pct+'% · '+eqFmtHoras(oc.hs)+' de '+eqFmtHoras(EQ_CAPACIDAD_DIA)+'">'+
       '<div class="rf">'+eqFmtDia(f)+(f===h?' · hoy':'')+'</div>'+
       '<div class="rn">'+n+'</div>'+
-      '<div class="rh">'+(n===1?'turno':'turnos')+' · '+eqFmtHoras(hs)+
+      '<div class="rh">'+(n===1?'turno':'turnos')+
         (urg?' · <span style="color:#c62a27">'+urg+' urg.</span>':'')+'</div>'+
-      '<div style="margin-top:5px">'+eqBarraOcup(oc.pct)+
-        '<div style="font-size:10.5px;color:'+eqColorOcup(oc.pct)+';font-weight:600;margin-top:3px">'+oc.pct+'% ocupado</div>'+
+      '<div style="margin-top:6px">'+eqBarraOcup(oc.pct)+
+        '<div style="font-size:10.5px;color:'+eqColorOcup(oc.pct)+';font-weight:700;margin-top:4px">'+oc.pct+'% ocupado</div>'+
+        '<div style="font-size:10px;color:var(--text-5);margin-top:1px;white-space:nowrap">'+
+          eqFmtHoras(oc.hs)+' de '+eqFmtHoras(EQ_CAPACIDAD_DIA)+'</div>'+
       '</div></button>';
   }).join('')+'</div>';
 
@@ -9901,9 +9903,14 @@ function eqPorDia(arr, desc){
     const n=g[f].length, hs=g[f].reduce((a,p)=>a+eqAHoras(p.tiempo_trabajo),0);
     const oc=eqOcupacion(f);
     return '<div class="eq-daygroup" id="eq-d-'+f+'">'+eqFmtDia(f)+
-      '<span style="font-weight:400;color:var(--text-5)"> · '+n+' '+(n===1?'turno':'turnos')+' · '+eqFmtHoras(hs)+'</span>'+
-      '<span style="font-weight:600;color:'+eqColorOcup(oc.pct)+';font-size:12.5px"> · '+oc.pct+'% ocupado'+
-        (oc.excedido ? ' · se pasa '+eqFmtHoras(oc.hs-EQ_CAPACIDAD_DIA) : ' · quedan '+eqFmtHoras(oc.libre))+
+      '<span style="font-weight:400;color:var(--text-5)"> · '+n+' '+(n===1?'turno':'turnos')+'</span>'+
+      '<span style="font-weight:700;color:'+eqColorOcup(oc.pct)+';font-size:12.5px"> · '+oc.pct+'% ocupado</span>'+
+      '<span style="font-weight:400;color:var(--text-4);font-size:12.5px"> · '+
+        '<b style="color:var(--text-2)">'+eqFmtHoras(oc.hs)+'</b> usadas de '+eqFmtHoras(EQ_CAPACIDAD_DIA)+
+        ' <span style="color:var(--text-5)">('+EQ_TECNICOS+' técnicos)</span>'+
+      '</span>'+
+      '<span style="font-weight:600;color:'+eqColorOcup(oc.pct)+';font-size:12.5px"> · '+
+        (oc.excedido ? 'se pasa '+eqFmtHoras(oc.hs-EQ_CAPACIDAD_DIA) : 'quedan '+eqFmtHoras(oc.libre))+
       '</span></div>'+
       '<div class="table-wrap"><table><thead><tr>'+
       '<th style="width:20%">Cliente</th><th style="width:12%">Chasis/Pat.</th>'+
