@@ -1778,7 +1778,7 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
 <div class="modal-ov" id="caso-mov-alta">
   <div class="modal">
     <h3><i class="ti ti-user-plus" style="font-size:16px;vertical-align:-3px;margin-right:6px;color:#b8860b"></i><span id="casoa-titulo">Nuevo caso</span></h3>
-    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem">Todos los datos son obligatorios. El caso queda pendiente hasta que un asesor de servicio lo tome.</div>
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem">Todos los datos son obligatorios. El caso queda pendiente hasta que alguien de citas lo tome.</div>
     <div class="mgrid">
       <div><label>Nombre del cliente <span style="color:var(--accent)">*</span></label><input type="text" id="casoa-cliente" placeholder="Apellido, Nombre"/></div>
       <div><label>Dominio <span style="color:var(--accent)">*</span></label><input type="text" id="casoa-dominio" placeholder="AB 123 CD"/></div>
@@ -2702,7 +2702,7 @@ const MODULOS = {
   tsp: {
     id: 'tsp',
     nombre: 'Service Pack',
-    desc: 'Registro de clientes con Toyota Service Pack, los servicios usados y la asignación de casos a los asesores de servicio.',
+    desc: 'Registro de clientes con Toyota Service Pack, los servicios usados y el seguimiento de los casos derivados.',
     color: '#b8860b',
     icono: '<path d="M9 12l2 2 4-4"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="M16 3h5v5"/>'
   },
@@ -2779,10 +2779,10 @@ function canFallback(p){
   if(cu.rol === 'admin') return true;
   const M = {
     supervisor:   ['prepull.ver','prepull.dashboard.ver','prepull.turnos.ver','prepull.repuestos.ver','encuestas.ver','encuestas.tableros.ver','encuestas.desestimaciones.ver','encuestas.sincronizar','minutas.ver','procedimientos.ver','procedimientos.subir','tsp.ver','tsp.cargar','tsp.marcar','tsp.casos.ver','tsp.casos.crear','tsp.casos.tomar','equipamiento.ver','equipamiento.especial.ver','equipamiento.preor'],
-    citas:        ['prepull.ver','prepull.turnos.ver','procedimientos.ver','encuestas.fir.crear','encuestas.desestimacion.pedir','equipamiento.ver','equipamiento.especial.ver','equipamiento.prioridad','equipamiento.preor','tsp.casos.ver','tsp.casos.crear'],
+    citas:        ['prepull.ver','prepull.turnos.ver','procedimientos.ver','encuestas.fir.crear','encuestas.desestimacion.pedir','equipamiento.ver','equipamiento.especial.ver','equipamiento.prioridad','equipamiento.preor','tsp.casos.ver','tsp.casos.crear','tsp.casos.tomar'],
     repuestos:    ['prepull.ver','prepull.repuestos.ver','prepull.repuestos.marcar','procedimientos.ver'],
     compras:      ['prepull.ver','prepull.turnos.ver','prepull.repuestos.ver','prepull.compras.ver','compras.editar','procedimientos.ver'],
-    asesor:       ['encuestas.ver','encuestas.desestimaciones.ver','procedimientos.ver','encuestas.desestimacion.pedir','tsp.casos.ver','tsp.casos.tomar'],
+    asesor:       ['encuestas.ver','encuestas.desestimaciones.ver','procedimientos.ver','encuestas.desestimacion.pedir'],
     jefe_servicio:['prepull.ver','prepull.turnos.ver','encuestas.ver','encuestas.tableros.ver','encuestas.desestimaciones.ver','procedimientos.ver','encuestas.desestimacion.pedir','tsp.ver','tsp.cargar','tsp.marcar','tsp.casos.ver','tsp.casos.crear','tsp.casos.tomar'],
     seguridad:    ['minutas.ver','procedimientos.ver','procedimientos.subir'],
     ambiente:     ['minutas.ver','procedimientos.ver','procedimientos.subir'],
@@ -2815,7 +2815,7 @@ function puedeAcceder(moduloId){
   if(moduloId === 'equipamiento') return can('equipamiento.ver') || can('equipamiento.especial.ver');
   if(moduloId === 'garantias') return can('garantias.ver');
   // Al módulo de Service Pack entran los del registro de contratos y también
-  // quienes sólo manejan la asignación de casos (citas y asesores de servicio).
+  // quienes sólo manejan la asignación de casos (citas).
   if(moduloId === 'tsp') return can('tsp.ver') || can('tsp.casos.ver');
   return can(moduloId + '.ver');
 }
@@ -12028,9 +12028,9 @@ async function tspDesmarcar(){
 // ══════════════════════════════════════════════════════════════════
 //  SERVICE PACK · ASIGNACIÓN DE CASOS
 //  Las asesoras de citas cargan el caso (cliente, dominio, sucursal y
-//  teléfono, todo obligatorio). Queda pendiente de asignación hasta que
-//  un asesor de servicio lo toma, y ahí deja el seguimiento: si el
-//  cliente tomó el service o no.
+//  teléfono, todo obligatorio). Queda pendiente hasta que una de ellas
+//  lo toma, y ahí deja el seguimiento: si el cliente tomó el service
+//  o no. El asesor de servicio no interviene en este circuito.
 //  Tablas: tsp_casos, tsp_caso_comentarios
 // ══════════════════════════════════════════════════════════════════
 let tspCasos = [];
@@ -12073,7 +12073,7 @@ async function cargarCasos(){
   const btnImp=document.getElementById('casos-btn-import');
   if(btnImp) btnImp.style.display = casoPuedeCrear() ? '' : 'none';
   const sub=document.getElementById('casos-sub');
-  if(sub) sub.textContent='Citas carga el caso y queda pendiente. El asesor de servicio lo toma y deja el seguimiento de si el cliente tomó el service.';
+  if(sub) sub.textContent='Cargá el caso, tomalo para hacerte cargo y dejá el seguimiento de si el cliente tomó el service.';
 
   const fs=document.getElementById('casos-fs');
   if(fs && fs.options.length<=1){
@@ -12126,7 +12126,7 @@ function casosRender(){
         '<div class="k">'+titulo+'</div><div class="v"'+(m&&act?(' style="color:'+m.fg+'"'):'')+'>'+n+'</div><div class="d">'+desc+'</div></div>';
     };
     kpis.innerHTML = card('pendiente','Pendientes','sin asignar')+
-                     card('tomado','En gestión','tomados por un asesor')+
+                     card('tomado','En gestión','alguien se hizo cargo')+
                      card('tomo','Tomaron','cerraron el service')+
                      card('no_tomo','No tomaron','cerrados sin service')+
                      card('','Todos','casos cargados');
@@ -12144,7 +12144,7 @@ function casosRender(){
 
   if(!filas.length){
     const vacio = casoFiltroEstado==='pendiente' && !q && !fsuc
-      ? '<div class="t">No hay casos pendientes de asignación</div><div class="s">'+(casoPuedeCrear()?'Cargá uno con el botón "Nuevo caso".':'Cuando citas cargue un caso, va a aparecer acá para que lo tomes.')+'</div>'
+      ? '<div class="t">No hay casos pendientes de asignación</div><div class="s">'+(casoPuedeCrear()?'Cargá uno con el botón "Nuevo caso".':'Cuando se cargue un caso, va a aparecer acá para tomarlo.')+'</div>'
       : '<div class="t">Sin casos para ese filtro</div><div class="s">Probá con otro estado o limpiá la búsqueda.</div>';
     cont.innerHTML='<div class="eq-empty"><i class="ti ti-user-search"></i>'+vacio+'</div>';
     return;
@@ -12174,7 +12174,7 @@ function casosRender(){
         : '')+
       '<div class="cc-asesor">'+
         (c.tomado_por
-          ? 'Lo tomó <b>'+casoEsc(c.tomado_por)+'</b>'+(cs.length?(' · '+cs.length+(cs.length===1?' comentario':' comentarios')):'')
+          ? 'Lo lleva <b>'+casoEsc(c.tomado_por)+'</b>'+(cs.length?(' · '+cs.length+(cs.length===1?' comentario':' comentarios')):'')
           : 'Cargado por <b>'+casoEsc(c.creado_por||'—')+'</b>')+
       '</div>'+
       '<div class="cc-foot" onclick="event.stopPropagation()">'+
