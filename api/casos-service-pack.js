@@ -16,6 +16,11 @@
 //
 //  Antes de usarlo hay que correr tsp-casos-api.sql (agrega la
 //  columna id_externo que evita los duplicados).
+//
+//  MODO PRUEBA: agregando ?prueba=1 (o "prueba": true en el body)
+//  hace TODO el control -validaciones, sucursales, duplicados- y
+//  responde exactamente lo mismo, pero NO guarda nada. Sirve para
+//  que la empresa pruebe la integración sin ensuciar el portal.
 // ============================================================
 
 export const config = { maxDuration: 60 };
@@ -157,7 +162,8 @@ export default async function handler(req, res) {
       ok: true,
       servicio: "Casos Service Pack · Nippon Car",
       listo: true,
-      como_usar: "POST con la clave en ?key= o en el header x-api-key",
+      como_usar: "POST con la clave en el header x-api-key",
+      modo_prueba: "Agregar ?prueba=1 para validar sin guardar nada",
     });
   }
   if (req.method !== "POST") {
@@ -168,6 +174,11 @@ export default async function handler(req, res) {
   if (!claveValida(key, process.env.CASOS_API_KEY)) {
     return res.status(401).json({ ok: false, error: "No autorizado" });
   }
+
+  // Modo prueba: controla todo pero no guarda
+  const esPrueba =
+    req.query.prueba === "1" || req.query.prueba === "true" ||
+    (req.body && typeof req.body === "object" && req.body.prueba === true);
 
   try {
     // Aceptamos {casos:[...]}, un array suelto o un solo objeto
@@ -262,7 +273,13 @@ export default async function handler(req, res) {
 
     // 4) Alta
     let cargados = [];
-    if (candidatos.length) {
+    if (esPrueba) {
+      // No se escribe nada: se informa qué habría entrado
+      cargados = candidatos.map((v) => ({
+        id_externo: v.id_externo, cliente: v.fila.cliente,
+        dominio: v.fila.dominio, sucursal: v.fila.sucursal,
+      }));
+    } else if (candidatos.length) {
       const origen = String(req.query.origen || process.env.CASOS_API_ORIGEN || "Carga automática").slice(0, 60);
       const filas = candidatos.map((v) => ({ ...v.fila, creado_por: origen }));
       const nuevos = await sbInsert(filas);
@@ -280,6 +297,8 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
+      modo: esPrueba ? "prueba" : "real",
+      aviso: esPrueba ? "MODO PRUEBA: no se guardó nada en el portal" : undefined,
       recibidos: entrada.length,
       cargados: cargados.length,
       duplicados: duplicados.length,
