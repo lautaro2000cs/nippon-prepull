@@ -837,6 +837,10 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           Auditorías
         </button>
+        <button class="nav-item" id="tab-stm" style="display:none" onclick="swTab('stm',this)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          Servicio Móvil
+        </button>
       </nav>
 
       <div class="sidebar-divider"></div>
@@ -1436,6 +1440,105 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
           <div id="lav-cont"><div class="loading-spinner"><i class="ti ti-loader-2"></i> Cargando...</div></div>
         </div>
 
+        <div class="tc" id="tc-stm">
+          <style>
+            .stm-layout{display:grid;grid-template-columns:1fr 390px;gap:16px;align-items:start}
+            @media (max-width:1100px){ .stm-layout{grid-template-columns:1fr} }
+            .stm-card{background:var(--surface);border:1px solid var(--border-1);border-radius:var(--r-card);overflow:hidden}
+            .stm-calhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border-1)}
+            .stm-mes{font-size:15px;font-weight:650;text-transform:capitalize}
+            .stm-nav{display:flex;gap:4px}
+            .stm-nav button{background:none;border:1px solid var(--border-2);border-radius:7px;color:var(--text-3);
+              width:28px;height:28px;cursor:pointer;font:inherit;line-height:1;padding:0}
+            .stm-nav button:hover{color:var(--text-1);border-color:var(--text-4)}
+            .stm-dows{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--border-1)}
+            .stm-dows span{padding:7px 9px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-4);font-weight:700}
+            .stm-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+            .stm-dia{min-height:92px;border-right:1px solid var(--border-1);border-bottom:1px solid var(--border-1);
+              padding:6px 7px;background:var(--surface);text-align:left;font:inherit;color:inherit;position:relative;cursor:default;width:100%}
+            .stm-dia:nth-child(7n){border-right:0}
+            .stm-dia .n{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
+            .stm-dia.fuera{background:var(--surface-sub)}
+            .stm-dia.fuera .n{opacity:.45}
+            .stm-dia.hoy .n{display:inline-block;background:var(--accent);color:#fff;border-radius:5px;padding:0 6px;font-weight:700}
+            .stm-dia.consal{cursor:pointer}
+            .stm-dia.consal:hover{background:var(--accent-tint)}
+            .stm-dia.sel{background:var(--accent-tint);box-shadow:inset 0 0 0 2px var(--accent)}
+            .stm-chip{margin-top:4px;line-height:1.25}
+            .stm-chip .lc{font-size:11px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .stm-chip .cu{font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+            .stm-bar{height:3px;border-radius:2px;background:var(--track);margin-top:3px;overflow:hidden}
+            .stm-bar i{display:block;height:100%;border-radius:2px}
+            .stm-mas{font-size:10.5px;color:var(--text-4);margin-top:3px}
+            .stm-leyenda{display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px;font-size:11.5px;color:var(--text-3)}
+            .stm-leyenda span{display:inline-flex;align-items:center;gap:5px}
+            .stm-mini{width:9px;height:9px;border-radius:3px;flex:none}
+
+            .stm-panel{position:sticky;top:14px;max-height:calc(100vh - 110px);overflow-y:auto}
+            .stm-sal{border-bottom:1px solid var(--border-1)}
+            .stm-sal:last-child{border-bottom:0}
+            .stm-salhead{padding:13px 14px;border-bottom:1px solid var(--border-1);background:var(--surface-sub)}
+            .stm-salhead .d{font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:.05em}
+            .stm-salhead .l{font-size:16px;font-weight:650;margin-top:1px;letter-spacing:-.01em}
+            .stm-salhead .r{font-size:12.5px;color:var(--text-3);margin-top:3px}
+            .stm-salacc{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+            .stm-slot{display:flex;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border-1);align-items:flex-start}
+            .stm-slot:last-child{border-bottom:0}
+            .stm-slot .h{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:700;width:42px;flex:none;padding-top:2px;color:var(--text-2)}
+            .stm-slot .cpo{flex:1;min-width:0}
+            .stm-slot .cli{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .stm-slot .meta{font-size:11.5px;color:var(--text-3);margin-top:1px;line-height:1.45}
+            .stm-slot.libre{background:rgba(21,128,61,.06)}
+            .stm-slot.noshow{background:rgba(198,42,39,.06)}
+            .stm-slot.noshow .cli{text-decoration:line-through;opacity:.75}
+            .stm-slot.atendido .cli::after{content:' ✓';color:#15803d}
+            .stm-libre-tx{font-size:12.5px;color:#15803d;font-weight:600}
+            .stm-acc{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+            .stm-acc button{background:none;border:1px solid var(--border-2);color:var(--text-3);border-radius:6px;
+              padding:3px 8px;font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
+            .stm-acc button:hover{border-color:var(--accent);color:var(--accent)}
+            .stm-acc button.wa:hover{border-color:#25d366;color:#1a9e4b}
+            .stm-acc button.mal:hover{border-color:#c62a27;color:#c62a27}
+            .stm-pat{font-family:var(--mono,ui-monospace,Menlo,monospace);font-size:11px;letter-spacing:.03em}
+            .stm-avisado{font-size:10.5px;color:#15803d;margin-top:4px}
+            .stm-vacio{padding:46px 20px;text-align:center;color:var(--text-3);font-size:13.5px;line-height:1.6}
+          </style>
+
+          <div class="sec-hdr">
+            <div class="sec-hdr-left">
+              <div class="sec-eyebrow">Agenda de la unidad móvil</div>
+              <h2>Servicio Técnico Móvil</h2>
+              <div class="tb-sub" id="stm-sub" style="margin-top:4px"></div>
+            </div>
+            <div class="hdr-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="stm-floc" class="filter-sel" onchange="stmRender()"><option value="">Todas las localidades</option></select>
+              <button class="btn-add" id="stm-btn-salida" onclick="stmNuevaSalida()"><i class="ti ti-plus"></i> Programar salida</button>
+            </div>
+          </div>
+
+          <div class="stm-layout">
+            <div class="stm-card">
+              <div class="stm-calhead">
+                <span class="stm-mes" id="stm-mes">—</span>
+                <div class="stm-nav">
+                  <button type="button" onclick="stmMover(-1)" title="Mes anterior">‹</button>
+                  <button type="button" onclick="stmHoy()" title="Volver a hoy" style="width:auto;padding:0 10px;font-size:12px">Hoy</button>
+                  <button type="button" onclick="stmMover(1)" title="Mes siguiente">›</button>
+                </div>
+              </div>
+              <div class="stm-dows"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+              <div class="stm-grid" id="stm-grid"></div>
+              <div class="stm-leyenda">
+                <span><i class="stm-mini" style="background:#15803d"></i> Con lugar</span>
+                <span><i class="stm-mini" style="background:#b45309"></i> Casi lleno</span>
+                <span><i class="stm-mini" style="background:#c62a27"></i> Completo</span>
+                <span><i class="stm-mini" style="background:var(--track)"></i> Sin salida</span>
+              </div>
+            </div>
+            <div class="stm-card stm-panel" id="stm-panel"></div>
+          </div>
+        </div>
+
         <div class="tc" id="tc-auditorias">
           <div class="sec-hdr">
             <div class="sec-hdr-left">
@@ -1775,6 +1878,58 @@ tr.eq-ok{background:rgba(15,123,63,.05)}
 </div>
 
 <!-- ALTA DE CASO (asesoras de citas) -->
+<!-- ===== SERVICIO TÉCNICO MÓVIL · programar salida ===== -->
+<div class="modal-ov" id="stm-mov-salida">
+  <div class="modal">
+    <h3><i class="ti ti-truck" style="font-size:16px;vertical-align:-3px;margin-right:6px;color:#0369a1"></i><span id="stms-titulo">Programar salida</span></h3>
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem">La unidad móvil va a una localidad en una fecha. Los horarios que cargues acá son los turnos que van a quedar disponibles.</div>
+    <div class="mgrid">
+      <div><label>Fecha <span style="color:var(--accent)">*</span></label><input type="date" id="stms-fecha"/></div>
+      <div><label>Localidad <span style="color:var(--accent)">*</span></label><input type="text" id="stms-loc" list="stm-locs" placeholder="Ej: Zapala"/><datalist id="stm-locs"></datalist></div>
+      <div><label>Unidad <span style="color:var(--accent)">*</span></label><input type="text" id="stms-unidad" list="stm-unidades" placeholder="Unidad 1"/><datalist id="stm-unidades"></datalist></div>
+      <div><label>Técnico <span style="font-weight:400;color:var(--text-4)">(opcional)</span></label><input type="text" id="stms-tec" placeholder="Quién viaja"/></div>
+      <div class="full" id="stms-grilla-wrap">
+        <label>Horarios <span style="color:var(--accent)">*</span> <span style="font-weight:400;color:var(--text-4)">— uno por línea</span></label>
+        <textarea id="stms-grilla" rows="5" style="width:100%;resize:vertical;font-family:var(--mono,ui-monospace,Menlo,monospace);font-size:13px"></textarea>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn-sm" onclick="stmGrillaEstandar()">Grilla estándar</button>
+          <span style="font-size:11.5px;color:var(--text-4);align-self:center">9 turnos de 08:30 a 16:30</span>
+        </div>
+      </div>
+      <div class="full" id="stms-nota-edit" style="display:none;font-size:12px;color:var(--text-3);background:var(--surface-sub);border:1px solid var(--border-1);border-radius:8px;padding:10px 12px">
+        Los horarios de una salida ya programada se agregan o se sacan de a uno desde el panel, para no borrar turnos que ya tengan cliente.
+      </div>
+      <div class="full"><label>Observaciones <span style="font-weight:400;color:var(--text-4)">(opcional)</span></label><input type="text" id="stms-obs" placeholder="Algo que convenga saber de esta salida"/></div>
+    </div>
+    <p class="login-err" id="stms-err" style="display:none"></p>
+    <div class="mfooter">
+      <button class="btn-cancel" onclick="stmCerrarSalida()">Cancelar</button>
+      <button class="btn-save" id="stms-btn" onclick="stmGuardarSalida()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SERVICIO TÉCNICO MÓVIL · asignar turno ===== -->
+<div class="modal-ov" id="stm-mov-turno">
+  <div class="modal">
+    <h3><i class="ti ti-calendar-plus" style="font-size:16px;vertical-align:-3px;margin-right:6px;color:#0369a1"></i><span id="stmt-titulo">Asignar turno</span></h3>
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem" id="stmt-sub"></div>
+    <div class="mgrid">
+      <div><label>Cliente <span style="color:var(--accent)">*</span></label><input type="text" id="stmt-cliente" placeholder="Apellido, Nombre"/></div>
+      <div><label>Dominio <span style="color:var(--accent)">*</span></label><input type="text" id="stmt-dominio" placeholder="AB 123 CD"/></div>
+      <div><label>Teléfono <span style="color:var(--accent)">*</span></label><input type="text" id="stmt-tel" placeholder="Ej: 2942 66 0652"/></div>
+      <div><label>Modelo <span style="font-weight:400;color:var(--text-4)">(opcional)</span></label><input type="text" id="stmt-modelo" placeholder="Hilux"/></div>
+      <div><label>Kilómetros <span style="font-weight:400;color:var(--text-4)">(opcional)</span></label><input type="text" id="stmt-km" placeholder="10.000 km"/></div>
+      <div class="full"><label>Observaciones <span style="font-weight:400;color:var(--text-4)">(opcional)</span></label><input type="text" id="stmt-obs" placeholder="Algo que el técnico deba saber"/></div>
+    </div>
+    <p class="login-err" id="stmt-err" style="display:none"></p>
+    <div class="mfooter">
+      <button class="btn-cancel" onclick="stmCerrarTurno()">Cancelar</button>
+      <button class="btn-save" id="stmt-btn" onclick="stmGuardarTurno()">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-ov" id="caso-mov-alta">
   <div class="modal">
     <h3><i class="ti ti-user-plus" style="font-size:16px;vertical-align:-3px;margin-right:6px;color:#b8860b"></i><span id="casoa-titulo">Nuevo caso</span></h3>
@@ -2734,6 +2889,13 @@ const MODULOS = {
     color: '#b45309',
     icono: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'
   },
+  stm: {
+    id: 'stm',
+    nombre: 'Servicio Técnico Móvil',
+    desc: 'Calendario de salidas de la unidad móvil: a qué localidad va cada día, qué turnos quedan libres y cuáles ya se dieron.',
+    color: '#0369a1',
+    icono: '<path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>'
+  },
   admin: {
     id: 'admin',
     nombre: 'Administración',
@@ -2779,7 +2941,7 @@ function canFallback(p){
   if(cu.rol === 'admin') return true;
   const M = {
     supervisor:   ['prepull.ver','prepull.dashboard.ver','prepull.turnos.ver','prepull.repuestos.ver','encuestas.ver','encuestas.tableros.ver','encuestas.desestimaciones.ver','encuestas.sincronizar','minutas.ver','procedimientos.ver','procedimientos.subir','tsp.ver','tsp.cargar','tsp.marcar','tsp.casos.ver','tsp.casos.crear','tsp.casos.tomar','equipamiento.ver','equipamiento.especial.ver','equipamiento.preor'],
-    citas:        ['prepull.ver','prepull.turnos.ver','procedimientos.ver','encuestas.fir.crear','encuestas.desestimacion.pedir','equipamiento.ver','equipamiento.especial.ver','equipamiento.prioridad','equipamiento.preor','tsp.casos.ver','tsp.casos.crear','tsp.casos.tomar'],
+    citas:        ['prepull.ver','prepull.turnos.ver','procedimientos.ver','encuestas.fir.crear','encuestas.desestimacion.pedir','equipamiento.ver','equipamiento.especial.ver','equipamiento.prioridad','equipamiento.preor','tsp.casos.ver','tsp.casos.crear','tsp.casos.tomar','stm.ver','stm.salidas','stm.turnos'],
     repuestos:    ['prepull.ver','prepull.repuestos.ver','prepull.repuestos.marcar','procedimientos.ver'],
     compras:      ['prepull.ver','prepull.turnos.ver','prepull.repuestos.ver','prepull.compras.ver','compras.editar','procedimientos.ver'],
     asesor:       ['encuestas.ver','encuestas.desestimaciones.ver','procedimientos.ver','encuestas.desestimacion.pedir'],
@@ -2800,6 +2962,9 @@ function canFallback(p){
   // supervisor y seguridad e higiene también ven/cargan auditorías
   if(cu.rol==='supervisor'){ M.supervisor.push('auditorias.ver','auditorias.cargar'); }
   if(cu.rol==='seguridad'){ M.seguridad.push('auditorias.ver','auditorias.cargar'); }
+  // supervisor y jefe de servicio miran el calendario del servicio móvil
+  if(cu.rol==='supervisor') M.supervisor.push('stm.ver');
+  if(cu.rol==='jefe_servicio') M.jefe_servicio.push('stm.ver');
   const perms = new Set(M[cu.rol] || []);
   // overrides por usuario (mismos que en usuario_permiso)
   if(cu.username === 'repuestos.aguado'){ perms.add('prepull.compras.ver'); }
@@ -2912,6 +3077,7 @@ async function showApp(){
   const enGarantias = cu.modulo === 'garantias';
   const enLavado = cu.modulo === 'lavado';
   const enAuditorias = cu.modulo === 'auditorias';
+  const enStm = cu.modulo === 'stm';
 
   document.getElementById('tab-dash').style.display=(enPrepull && can('prepull.dashboard.ver'))?'':'none';
   document.getElementById('tab-turnos').style.display=(enPrepull && can('prepull.turnos.ver'))?'':'none';
@@ -2945,6 +3111,8 @@ async function showApp(){
   if(tabLav) tabLav.style.display=enLavado?'':'none';
   const tabAud = document.getElementById('tab-auditorias');
   if(tabAud) tabAud.style.display=enAuditorias?'':'none';
+  const tabStm = document.getElementById('tab-stm');
+  if(tabStm) tabStm.style.display=enStm?'':'none';
   // el botón flotante "+" es de Pre Pull (crear turno): ocultarlo en otros módulos
   const fab = document.getElementById('fab-nuevo');
   if(fab && !enPrepull) fab.style.display='none';
@@ -2970,6 +3138,8 @@ async function showApp(){
     startTab = 'lavado';
   } else if(enAuditorias){
     startTab = 'auditorias';
+  } else if(enStm){
+    startTab = 'stm';
   } else if(enAdmin){
     startTab = 'usuarios';
   } else {
@@ -3024,6 +3194,8 @@ async function showApp(){
     cargarLavados();
   } else if(enAuditorias){
     cargarAuditorias();
+  } else if(enStm){
+    cargarStm();
   } else if(enAdmin){
     await cargarUsuariosParaSelect();
     renderUsers();
@@ -7314,6 +7486,7 @@ function swTab(t,el){
   if(t==='equip'){ cargarEquip(); iniciarRealtimeEquip(); }
   if(t==='tsp') cargarTsp();
   if(t==='casos') cargarCasos();
+  if(t==='stm') cargarStm();
   if(t==='garantias'){ garModeloVista=null; cargarGarantias(); }
 }
 function swSubTab(t,el){const cont=document.getElementById('tc-turnos');cont.querySelectorAll('.sub-tab').forEach(b=>b.classList.remove('act'));cont.querySelectorAll('.sub-tc').forEach(c=>c.classList.remove('act'));el.classList.add('act');document.getElementById('subtc-'+t).classList.add('act');if(t==='noshow')renderNoShow();if(t==='historico')renderHistorico();}
@@ -7889,7 +8062,7 @@ function renderUsers(){
 let RP_ROLES = [];         // [{id,label,acceso_total,orden}]
 let RP_PERMISOS = [];      // [{clave,modulo,descripcion,orden}]
 let RP_ASIGNADOS = new Set(); // 'rolId|permiso'
-const RP_MOD_LABEL = { prepull:'Pre Pull', encuestas:'Encuestas', minutas:'Minutas', equipamiento:'Equipamiento', tsp:'Service Pack', garantias:'Garantías', lavado:'Lavado', auditorias:'Auditorías', procedimientos:'Procedimientos', compras:'Compras' };
+const RP_MOD_LABEL = { prepull:'Pre Pull', encuestas:'Encuestas', minutas:'Minutas', equipamiento:'Equipamiento', tsp:'Service Pack', garantias:'Garantías', lavado:'Lavado', stm:'Servicio Móvil', auditorias:'Auditorías', procedimientos:'Procedimientos', compras:'Compras' };
 
 async function cargarRolesPermisos(){
   const cont = document.getElementById('panel-roles-permisos');
@@ -10342,6 +10515,567 @@ const AUD_ESTRUCTURA_DEFAULT = {
     { nombre:'EMERGENCIAS', items:['Cartelería','Extintores','Kit Antiderrames','Señalización','Balde con absorbente'] },
   ]
 };
+
+
+// ============================================================
+//  MÓDULO SERVICIO TÉCNICO MÓVIL
+//  La unidad va a una localidad en una fecha: eso es una SALIDA,
+//  y cada salida tiene su grilla de horarios. Un turno es un
+//  horario de esa grilla, libre u ocupado.
+//  Tablas: stm_salidas, stm_turnos
+// ============================================================
+let stmSalidas = [];
+let stmMesRef  = null;       // {a:2027, m:0}
+let stmSelFecha = null;      // 'YYYY-MM-DD'
+let stmEditSalida = null;    // id de la salida que se está editando
+let stmTurnoAbierto = null;  // id del turno que se está asignando
+
+const STM_GRILLA_DEF = ['08:30','09:20','10:10','11:00','11:50','14:00','14:50','15:40','16:30'];
+const STM_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const STM_DIAS  = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+
+const stmPuedeVer     = () => can('stm.ver');
+const stmPuedeSalidas = () => can('stm.salidas');
+const stmPuedeTurnos  = () => can('stm.turnos');
+
+function stmEsc(s){ return escapeHtml(String(s ?? '')); }
+
+function stmISO(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function stmHoyISO(){ return stmISO(new Date()); }
+function stmDesdeISO(iso){ const p=String(iso||'').split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function stmFechaLarga(iso){
+  const d=stmDesdeISO(iso);
+  if(isNaN(d)) return iso||'';
+  return STM_DIAS[d.getDay()]+' '+d.getDate()+' de '+STM_MESES[d.getMonth()]+' de '+d.getFullYear();
+}
+function stmFechaCorta(iso){
+  const d=stmDesdeISO(iso);
+  if(isNaN(d)) return iso||'';
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+}
+
+// ── Carga ───────────────────────────────────────────────────
+async function cargarStm(){
+  if(!stmMesRef){ const h=new Date(); stmMesRef={a:h.getFullYear(), m:h.getMonth()}; }
+
+  const btn=document.getElementById('stm-btn-salida');
+  if(btn) btn.style.display = stmPuedeSalidas() ? '' : 'none';
+
+  // Un mes de margen a cada lado, así el calendario no parpadea al navegar
+  const desde = stmISO(new Date(stmMesRef.a, stmMesRef.m-1, 1));
+  const hasta = stmISO(new Date(stmMesRef.a, stmMesRef.m+2, 0));
+
+  try{
+    const {data,error} = await sb.from('stm_salidas')
+      .select('*, stm_turnos(*)')
+      .gte('fecha',desde).lte('fecha',hasta)
+      .order('fecha',{ascending:true});
+    if(error) throw error;
+    stmSalidas = (data||[]).map(s=>{
+      const t=(s.stm_turnos||[]).slice().sort((a,b)=>
+        (a.orden||0)-(b.orden||0) || String(a.hora).localeCompare(String(b.hora)));
+      return Object.assign({},s,{turnos:t});
+    });
+  }catch(e){
+    stmSalidas=[];
+    const p=document.getElementById('stm-panel');
+    if(p) p.innerHTML='<div class="stm-vacio">No se pudieron cargar las salidas.<br>'+stmEsc(e.message||e)+'</div>';
+  }
+
+  stmLlenarLocalidades();
+  if(!stmSelFecha || !stmSalidasDe(stmSelFecha).length){
+    const prox = stmSalidas.map(s=>s.fecha).filter(f=>f>=stmHoyISO()).sort()[0];
+    stmSelFecha = prox || (stmSalidas.length ? stmSalidas[stmSalidas.length-1].fecha : null);
+  }
+  stmRender();
+}
+
+function stmLlenarLocalidades(){
+  const locs = Array.from(new Set(stmSalidas.map(s=>s.localidad).filter(Boolean))).sort();
+  const sel=document.getElementById('stm-floc');
+  if(sel){
+    const v=sel.value;
+    sel.innerHTML='<option value="">Todas las localidades</option>'+
+      locs.map(l=>'<option'+(l===v?' selected':'')+'>'+stmEsc(l)+'</option>').join('');
+  }
+  const dl=document.getElementById('stm-locs');
+  if(dl) dl.innerHTML=locs.map(l=>'<option value="'+stmEsc(l)+'"></option>').join('');
+  const du=document.getElementById('stm-unidades');
+  if(du){
+    const us=Array.from(new Set(stmSalidas.map(s=>s.unidad).filter(Boolean)));
+    if(!us.length) us.push('Unidad 1');
+    du.innerHTML=us.sort().map(u=>'<option value="'+stmEsc(u)+'"></option>').join('');
+  }
+}
+
+// ── Cálculos ────────────────────────────────────────────────
+function stmFiltradas(){
+  const f=(document.getElementById('stm-floc')||{}).value||'';
+  return f ? stmSalidas.filter(s=>s.localidad===f) : stmSalidas;
+}
+function stmSalidasDe(iso){
+  return stmFiltradas().filter(s=>s.fecha===iso)
+    .sort((a,b)=>String(a.unidad||'').localeCompare(String(b.unidad||'')));
+}
+function stmCuenta(s){
+  const t=s.turnos||[];
+  const ocupados=t.filter(x=>x.estado && x.estado!=='libre' && x.estado!=='cancelado').length;
+  const libres=t.filter(x=>x.estado==='libre').length;
+  const total=t.filter(x=>x.estado!=='cancelado').length;
+  return {ocupados,libres,total,pct: total?Math.round(ocupados*100/total):0};
+}
+function stmColor(pct){ return pct>=100 ? '#c62a27' : pct>=70 ? '#b45309' : '#15803d'; }
+
+// ── Calendario ──────────────────────────────────────────────
+function stmRender(){
+  if(!stmMesRef){ const h=new Date(); stmMesRef={a:h.getFullYear(), m:h.getMonth()}; }
+  const mesEl=document.getElementById('stm-mes');
+  if(mesEl) mesEl.textContent=STM_MESES[stmMesRef.m]+' '+stmMesRef.a;
+
+  const primero=new Date(stmMesRef.a, stmMesRef.m, 1);
+  const corr=(primero.getDay()+6)%7;                       // la semana arranca lunes
+  const enMes=new Date(stmMesRef.a, stmMesRef.m+1, 0).getDate();
+  const celdas=Math.ceil((corr+enMes)/7)*7;
+  const inicio=new Date(stmMesRef.a, stmMesRef.m, 1-corr);
+  const hoy=stmHoyISO();
+  let html='';
+
+  for(let i=0;i<celdas;i++){
+    const d=new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()+i);
+    const iso=stmISO(d);
+    const fuera=d.getMonth()!==stmMesRef.m;
+    const sals=fuera?[]:stmSalidasDe(iso);
+    const cls='stm-dia'+(fuera?' fuera':'')+(iso===hoy?' hoy':'')+
+              (sals.length?' consal':'')+(sals.length&&iso===stmSelFecha?' sel':'');
+    let cuerpo='';
+    sals.slice(0,2).forEach(s=>{
+      const c=stmCuenta(s);
+      cuerpo+='<div class="stm-chip"><div class="lc">'+stmEsc(s.localidad)+'</div>'+
+        '<div class="cu">'+c.ocupados+' de '+c.total+'</div>'+
+        '<div class="stm-bar"><i style="width:'+c.pct+'%;background:'+stmColor(c.pct)+'"></i></div></div>';
+    });
+    if(sals.length>2) cuerpo+='<div class="stm-mas">+'+(sals.length-2)+' más</div>';
+
+    const tag=sals.length?'button':'div';
+    html+='<'+tag+' type="button" class="'+cls+'"'+(sals.length?' onclick="stmElegirDia(\''+iso+'\')"':'')+'>'+
+          '<div class="n">'+d.getDate()+'</div>'+cuerpo+'</'+tag+'>';
+  }
+  const g=document.getElementById('stm-grid');
+  if(g) g.innerHTML=html;
+
+  const vis=stmFiltradas().filter(s=>{
+    const d=stmDesdeISO(s.fecha);
+    return d.getFullYear()===stmMesRef.a && d.getMonth()===stmMesRef.m;
+  });
+  const tot=vis.reduce((acc,s)=>{ const c=stmCuenta(s); acc.o+=c.ocupados; acc.t+=c.total; return acc; },{o:0,t:0});
+  const sub=document.getElementById('stm-sub');
+  if(sub){
+    sub.textContent = vis.length
+      ? vis.length+(vis.length===1?' salida':' salidas')+' en el mes · '+tot.o+' de '+tot.t+' turnos dados · '+(tot.t-tot.o)+' libres'
+      : 'No hay salidas programadas en este mes.';
+  }
+  stmPanel();
+}
+
+function stmElegirDia(iso){ stmSelFecha=iso; stmRender(); }
+function stmMover(n){
+  if(!stmMesRef){ const h=new Date(); stmMesRef={a:h.getFullYear(), m:h.getMonth()}; }
+  const d=new Date(stmMesRef.a, stmMesRef.m+n, 1);
+  stmMesRef={a:d.getFullYear(), m:d.getMonth()};
+  cargarStm();
+}
+function stmHoy(){
+  const h=new Date();
+  stmMesRef={a:h.getFullYear(), m:h.getMonth()};
+  stmSelFecha=stmHoyISO();
+  cargarStm();
+}
+
+// ── Panel del día ───────────────────────────────────────────
+function stmPanel(){
+  const cont=document.getElementById('stm-panel');
+  if(!cont) return;
+  const sals=stmSelFecha?stmSalidasDe(stmSelFecha):[];
+  if(!sals.length){
+    cont.innerHTML='<div class="stm-vacio">Tocá un día con salida para ver sus horarios.'+
+      (stmPuedeSalidas()?'<br>Si todavía no hay ninguna, programala con el botón de arriba.':'')+'</div>';
+    return;
+  }
+  cont.innerHTML=sals.map(s=>stmBloqueSalida(s)).join('');
+}
+
+function stmBloqueSalida(s){
+  const c=stmCuenta(s);
+  let acc='';
+  if(stmPuedeSalidas()){
+    acc='<div class="stm-salacc">'+
+      '<button class="btn-sm" onclick="stmEditarSalida('+s.id+')"><i class="ti ti-pencil" style="font-size:12px;vertical-align:-2px"></i> Editar</button>'+
+      '<button class="btn-sm" onclick="stmAgregarHorario('+s.id+')"><i class="ti ti-plus" style="font-size:12px;vertical-align:-2px"></i> Agregar horario</button>'+
+      '<button class="btn-sm btn-del" onclick="stmBorrarSalida('+s.id+')">Borrar salida</button>'+
+      '</div>';
+  }
+  const cab='<div class="stm-salhead">'+
+    '<div class="d">'+stmEsc(stmFechaLarga(s.fecha))+'</div>'+
+    '<div class="l">'+stmEsc(s.localidad)+'</div>'+
+    '<div class="r">'+stmEsc(s.unidad||'')+(s.tecnico?' · '+stmEsc(s.tecnico):'')+' · '+
+      c.ocupados+' de '+c.total+' dados · <b style="color:'+stmColor(c.pct)+'">'+
+      c.libres+' libre'+(c.libres===1?'':'s')+'</b></div>'+
+    (s.observaciones?'<div class="r" style="margin-top:4px">'+stmEsc(s.observaciones)+'</div>':'')+
+    acc+'</div>';
+
+  const filas=(s.turnos||[]).filter(t=>t.estado!=='cancelado').map(t=>stmFilaTurno(s,t)).join('');
+  return '<div class="stm-sal">'+cab+(filas||'<div class="stm-vacio">Esta salida no tiene horarios cargados.</div>')+'</div>';
+}
+
+function stmFilaTurno(s,t){
+  const h='<div class="h">'+stmEsc(t.hora)+'</div>';
+
+  if(t.estado==='libre'){
+    const b=stmPuedeTurnos()
+      ? '<div class="stm-acc"><button onclick="stmAsignar('+t.id+')">Asignar</button>'+
+        (stmPuedeSalidas()?'<button class="mal" onclick="stmQuitarHorario('+t.id+')">Quitar horario</button>':'')+'</div>'
+      : '';
+    return '<div class="stm-slot libre">'+h+'<div class="cpo"><span class="stm-libre-tx">Libre</span>'+b+'</div></div>';
+  }
+
+  const meta=[
+    t.dominio?'<span class="stm-pat">'+stmEsc(t.dominio)+'</span>':'',
+    t.modelo?stmEsc(t.modelo):'',
+    t.km?stmEsc(t.km):'',
+    t.telefono?'tel '+stmEsc(t.telefono):''
+  ].filter(Boolean).join(' · ');
+
+  let estadoTx='';
+  if(t.estado==='no_show')   estadoTx='<div class="meta" style="color:#c62a27;font-weight:600">No se presentó</div>';
+  if(t.estado==='atendido')  estadoTx='<div class="meta" style="color:#15803d;font-weight:600">Atendido</div>';
+
+  let acc='';
+  if(stmPuedeTurnos()){
+    const bs=[];
+    if(t.telefono) bs.push('<button class="wa" onclick="stmAvisar('+t.id+')"><i class="ti ti-brand-whatsapp" style="font-size:12px;vertical-align:-2px"></i> Avisar</button>');
+    if(t.estado==='asignado'){
+      bs.push('<button onclick="stmMarcar('+t.id+',\'atendido\')">Atendido</button>');
+      bs.push('<button class="mal" onclick="stmMarcar('+t.id+',\'no_show\')">No show</button>');
+    } else {
+      bs.push('<button onclick="stmMarcar('+t.id+',\'asignado\')">Volver a asignado</button>');
+    }
+    bs.push('<button onclick="stmAsignar('+t.id+')">Editar</button>');
+    bs.push('<button class="mal" onclick="stmLiberar('+t.id+')">Liberar</button>');
+    acc='<div class="stm-acc">'+bs.join('')+'</div>';
+  }
+
+  const aviso=t.aviso_en
+    ? '<div class="stm-avisado">Avisado el '+stmEsc(stmFechaCorta(String(t.aviso_en).slice(0,10)))+
+      (t.aviso_por?' por '+stmEsc(t.aviso_por):'')+'</div>'
+    : '';
+
+  return '<div class="stm-slot '+stmEsc(t.estado)+'">'+h+'<div class="cpo">'+
+    '<div class="cli">'+stmEsc(t.cliente||'—')+'</div>'+
+    (meta?'<div class="meta">'+meta+'</div>':'')+
+    (t.observaciones?'<div class="meta">'+stmEsc(t.observaciones)+'</div>':'')+
+    estadoTx+aviso+acc+'</div></div>';
+}
+
+// ── Alta y edición de la salida ─────────────────────────────
+function stmGrillaEstandar(){
+  const g=document.getElementById('stms-grilla');
+  if(g) g.value=STM_GRILLA_DEF.join('\n');
+}
+
+function stmNuevaSalida(){
+  if(!stmPuedeSalidas()) return;
+  stmEditSalida=null;
+  document.getElementById('stms-titulo').textContent='Programar salida';
+  document.getElementById('stms-fecha').value=stmSelFecha||stmHoyISO();
+  document.getElementById('stms-loc').value='';
+  document.getElementById('stms-unidad').value='Unidad 1';
+  document.getElementById('stms-tec').value='';
+  document.getElementById('stms-obs').value='';
+  document.getElementById('stms-grilla').value=STM_GRILLA_DEF.join('\n');
+  document.getElementById('stms-grilla-wrap').style.display='';
+  document.getElementById('stms-nota-edit').style.display='none';
+  document.getElementById('stms-err').style.display='none';
+  document.getElementById('stm-mov-salida').classList.add('open');
+}
+
+function stmEditarSalida(id){
+  if(!stmPuedeSalidas()) return;
+  const s=stmSalidas.find(x=>x.id===id); if(!s) return;
+  stmEditSalida=id;
+  document.getElementById('stms-titulo').textContent='Editar salida';
+  document.getElementById('stms-fecha').value=s.fecha||'';
+  document.getElementById('stms-loc').value=s.localidad||'';
+  document.getElementById('stms-unidad').value=s.unidad||'';
+  document.getElementById('stms-tec').value=s.tecnico||'';
+  document.getElementById('stms-obs').value=s.observaciones||'';
+  document.getElementById('stms-grilla-wrap').style.display='none';
+  document.getElementById('stms-nota-edit').style.display='';
+  document.getElementById('stms-err').style.display='none';
+  document.getElementById('stm-mov-salida').classList.add('open');
+}
+
+function stmCerrarSalida(){
+  document.getElementById('stm-mov-salida').classList.remove('open');
+  stmEditSalida=null;
+}
+
+function stmNormHora(s){
+  const t=String(s||'').trim().replace(/[.\s]/g,':').replace(/::+/g,':');
+  const m=t.match(/^(\d{1,2}):?(\d{2})$/);
+  if(!m) return null;
+  const h=parseInt(m[1],10), mi=parseInt(m[2],10);
+  if(h<0||h>23||mi<0||mi>59) return null;
+  return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');
+}
+
+async function stmGuardarSalida(){
+  const err=document.getElementById('stms-err'); err.style.display='none';
+  const fecha=document.getElementById('stms-fecha').value;
+  const loc=document.getElementById('stms-loc').value.trim();
+  const unidad=document.getElementById('stms-unidad').value.trim()||'Unidad 1';
+  const fallar=(m)=>{ err.textContent=m; err.style.display='block'; };
+
+  if(!fecha) return fallar('Falta la fecha.');
+  if(!loc)   return fallar('Falta la localidad.');
+
+  let horas=[];
+  if(!stmEditSalida){
+    const crudo=document.getElementById('stms-grilla').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!crudo.length) return fallar('Cargá al menos un horario.');
+    for(const c of crudo){
+      const h=stmNormHora(c);
+      if(!h) return fallar('No entiendo el horario "'+c+'". Escribilo como 08:30.');
+      if(horas.indexOf(h)===-1) horas.push(h);
+    }
+    horas.sort();
+  }
+
+  const datos={
+    fecha, localidad:loc, unidad,
+    tecnico: document.getElementById('stms-tec').value.trim()||null,
+    observaciones: document.getElementById('stms-obs').value.trim()||null
+  };
+
+  const btn=document.getElementById('stms-btn');
+  btn.disabled=true; btn.textContent='Guardando...';
+  try{
+    if(stmEditSalida){
+      const {error}=await sb.from('stm_salidas').update(datos).eq('id',stmEditSalida);
+      if(error) throw error;
+    }else{
+      datos.creado_por=(cu&&cu.nombre)||null;
+      const {data,error}=await sb.from('stm_salidas').insert([datos]).select('id').single();
+      if(error) throw error;
+      const filas=horas.map((h,i)=>({
+        salida_id:data.id, hora:h, orden:i, estado:'libre', creado_por:(cu&&cu.nombre)||null
+      }));
+      const r2=await sb.from('stm_turnos').insert(filas);
+      if(r2.error) throw r2.error;
+      stmSelFecha=fecha;
+      const d=stmDesdeISO(fecha);
+      stmMesRef={a:d.getFullYear(), m:d.getMonth()};
+    }
+    stmCerrarSalida();
+    await cargarStm();
+    showToast(stmEditSalida?'Salida actualizada':'Salida programada');
+  }catch(e){
+    const msg=String(e.message||e);
+    fallar(/duplicate|unique/i.test(msg)
+      ? 'Ya hay una salida de esa unidad a esa localidad en esa fecha.'
+      : 'Error: '+msg);
+  }finally{
+    btn.disabled=false; btn.textContent='Guardar';
+  }
+}
+
+async function stmBorrarSalida(id){
+  if(!stmPuedeSalidas()) return;
+  const s=stmSalidas.find(x=>x.id===id); if(!s) return;
+  const c=stmCuenta(s);
+  const aviso=c.ocupados
+    ? 'La salida a '+s.localidad+' del '+stmFechaCorta(s.fecha)+' tiene '+c.ocupados+
+      ' turno'+(c.ocupados===1?'':'s')+' con cliente. Si la borrás se pierden. ¿Seguir?'
+    : '¿Borrar la salida a '+s.localidad+' del '+stmFechaCorta(s.fecha)+'?';
+  if(!confirm(aviso)) return;
+  try{
+    const {error}=await sb.from('stm_salidas').delete().eq('id',id);
+    if(error) throw error;
+    await cargarStm();
+    showToast('Salida borrada');
+  }catch(e){ alert('No se pudo borrar: '+(e.message||e)); }
+}
+
+// ── Horarios sueltos ────────────────────────────────────────
+async function stmAgregarHorario(salidaId){
+  if(!stmPuedeSalidas()) return;
+  const s=stmSalidas.find(x=>x.id===salidaId); if(!s) return;
+  const v=prompt('¿Qué horario agregamos a '+s.localidad+' del '+stmFechaCorta(s.fecha)+'?','');
+  if(v===null) return;
+  const h=stmNormHora(v);
+  if(!h){ alert('No entiendo ese horario. Escribilo como 08:30.'); return; }
+  if((s.turnos||[]).some(t=>t.hora===h && t.estado!=='cancelado')){
+    alert('Esa salida ya tiene el horario '+h+'.'); return;
+  }
+  try{
+    const orden=(s.turnos||[]).length;
+    const {error}=await sb.from('stm_turnos').insert([{
+      salida_id:salidaId, hora:h, orden, estado:'libre', creado_por:(cu&&cu.nombre)||null
+    }]);
+    if(error) throw error;
+    await cargarStm();
+    showToast('Horario agregado');
+  }catch(e){ alert('No se pudo agregar: '+(e.message||e)); }
+}
+
+async function stmQuitarHorario(turnoId){
+  if(!stmPuedeSalidas()) return;
+  const t=stmBuscarTurno(turnoId); if(!t) return;
+  if(t.turno.estado!=='libre'){ alert('Ese horario tiene un cliente. Liberalo primero.'); return; }
+  if(!confirm('¿Quitar el horario '+t.turno.hora+'?')) return;
+  try{
+    const {error}=await sb.from('stm_turnos').delete().eq('id',turnoId);
+    if(error) throw error;
+    await cargarStm();
+  }catch(e){ alert('No se pudo quitar: '+(e.message||e)); }
+}
+
+function stmBuscarTurno(id){
+  for(const s of stmSalidas){
+    const t=(s.turnos||[]).find(x=>x.id===id);
+    if(t) return {salida:s, turno:t};
+  }
+  return null;
+}
+
+// ── Asignar turno ───────────────────────────────────────────
+function stmAsignar(turnoId){
+  if(!stmPuedeTurnos()) return;
+  const r=stmBuscarTurno(turnoId); if(!r) return;
+  stmTurnoAbierto=turnoId;
+  const {salida:s, turno:t}=r;
+  document.getElementById('stmt-titulo').textContent = t.cliente ? 'Editar turno' : 'Asignar turno';
+  document.getElementById('stmt-sub').textContent =
+    s.localidad+' · '+stmFechaLarga(s.fecha)+' · '+t.hora+' hs';
+  document.getElementById('stmt-cliente').value=t.cliente||'';
+  document.getElementById('stmt-dominio').value=t.dominio||'';
+  document.getElementById('stmt-tel').value=t.telefono||'';
+  document.getElementById('stmt-modelo').value=t.modelo||'';
+  document.getElementById('stmt-km').value=t.km||'';
+  document.getElementById('stmt-obs').value=t.observaciones||'';
+  document.getElementById('stmt-err').style.display='none';
+  document.getElementById('stm-mov-turno').classList.add('open');
+}
+
+function stmCerrarTurno(){
+  document.getElementById('stm-mov-turno').classList.remove('open');
+  stmTurnoAbierto=null;
+}
+
+async function stmGuardarTurno(){
+  if(!stmTurnoAbierto) return;
+  const err=document.getElementById('stmt-err'); err.style.display='none';
+  const fallar=(m)=>{ err.textContent=m; err.style.display='block'; };
+  const cliente=document.getElementById('stmt-cliente').value.trim();
+  const dominio=document.getElementById('stmt-dominio').value.trim().toUpperCase().replace(/\s+/g,'');
+  const tel=document.getElementById('stmt-tel').value.trim();
+  if(!cliente) return fallar('Falta el nombre del cliente.');
+  if(!dominio) return fallar('Falta el dominio.');
+  if(!tel)     return fallar('Falta el teléfono. Sin eso no se le puede avisar.');
+
+  const r=stmBuscarTurno(stmTurnoAbierto);
+  const datos={
+    cliente, dominio, telefono:tel,
+    modelo: document.getElementById('stmt-modelo').value.trim()||null,
+    km: document.getElementById('stmt-km').value.trim()||null,
+    observaciones: document.getElementById('stmt-obs').value.trim()||null,
+    estado: (r && r.turno.estado!=='libre') ? r.turno.estado : 'asignado',
+    actualizado_en: new Date().toISOString()
+  };
+  if(!r || r.turno.estado==='libre') datos.creado_por=(cu&&cu.nombre)||null;
+
+  const btn=document.getElementById('stmt-btn');
+  btn.disabled=true; btn.textContent='Guardando...';
+  try{
+    const {error}=await sb.from('stm_turnos').update(datos).eq('id',stmTurnoAbierto);
+    if(error) throw error;
+    stmCerrarTurno();
+    await cargarStm();
+    showToast('Turno guardado');
+  }catch(e){ fallar('Error: '+(e.message||e)); }
+  finally{ btn.disabled=false; btn.textContent='Guardar'; }
+}
+
+async function stmLiberar(turnoId){
+  if(!stmPuedeTurnos()) return;
+  const r=stmBuscarTurno(turnoId); if(!r) return;
+  if(!confirm('¿Liberar el horario '+r.turno.hora+'? Se borran los datos de '+(r.turno.cliente||'ese cliente')+'.')) return;
+  try{
+    const {error}=await sb.from('stm_turnos').update({
+      estado:'libre', cliente:null, dominio:null, modelo:null, km:null,
+      telefono:null, observaciones:null, aviso_en:null, aviso_por:null,
+      actualizado_en:new Date().toISOString()
+    }).eq('id',turnoId);
+    if(error) throw error;
+    await cargarStm();
+    showToast('Horario liberado');
+  }catch(e){ alert('No se pudo liberar: '+(e.message||e)); }
+}
+
+async function stmMarcar(turnoId, estado){
+  if(!stmPuedeTurnos()) return;
+  try{
+    const {error}=await sb.from('stm_turnos')
+      .update({estado, actualizado_en:new Date().toISOString()}).eq('id',turnoId);
+    if(error) throw error;
+    await cargarStm();
+    showToast(estado==='no_show' ? 'Marcado como no show'
+            : estado==='atendido' ? 'Marcado como atendido' : 'Turno actualizado');
+  }catch(e){ alert('No se pudo marcar: '+(e.message||e)); }
+}
+
+// ── Aviso al cliente por WhatsApp ───────────────────────────
+// Abre WhatsApp con el mensaje escrito. No manda nada solo: lo
+// manda la persona. Después queda registrado que se avisó.
+function stmTelWa(tel){
+  let d=String(tel||'').replace(/\D/g,'');
+  if(!d) return null;
+  if(d.indexOf('54')!==0){
+    if(d.length===10) d='549'+d;            // 2942660652 → 5492942660652
+    else if(d.length===11 && d.indexOf('0')===0) d='549'+d.slice(1);
+    else d='549'+d;
+  }
+  return d;
+}
+
+function stmMensaje(s,t){
+  const d=stmDesdeISO(s.fecha);
+  const fecha=STM_DIAS[d.getDay()]+' '+d.getDate()+' de '+STM_MESES[d.getMonth()];
+  return 'Hola '+(t.cliente||'')+', le escribimos de Nippon Car. '+
+    'Le confirmamos el turno del Servicio Técnico Móvil para el '+fecha+' a las '+t.hora+' hs en '+s.localidad+
+    (t.dominio?', para el vehículo '+t.dominio:'')+
+    (t.modelo?' ('+t.modelo+')':'')+'. '+
+    'Si necesita cambiarlo, respondanos este mensaje. ¡Gracias!';
+}
+
+async function stmAvisar(turnoId){
+  if(!stmPuedeTurnos()) return;
+  const r=stmBuscarTurno(turnoId); if(!r) return;
+  const {salida:s, turno:t}=r;
+  const num=stmTelWa(t.telefono);
+  if(!num){ alert('Ese turno no tiene un teléfono válido.'); return; }
+
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(stmMensaje(s,t)), '_blank');
+
+  try{
+    const {error}=await sb.from('stm_turnos').update({
+      aviso_en:new Date().toISOString(), aviso_por:(cu&&cu.nombre)||null
+    }).eq('id',turnoId);
+    if(error) throw error;
+    await cargarStm();
+  }catch(e){ /* el aviso ya se abrió; el registro es secundario */ }
+}
 
 let auditorias = [];
 let audPlantillas = [];
