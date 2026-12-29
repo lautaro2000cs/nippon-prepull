@@ -9944,10 +9944,28 @@ async function cargarEquip(){
   const btnM=document.getElementById('eq-btn-masiva');
   if(btnM) btnM.style.display = (eqScope==='especial' && (eqPuedeVender()||esAdmin())) ? '' : 'none';
 
-  const {data,error}=await sb.from('equip_pedidos')
-    .select('*, equip_comentarios(*)').eq('anulado',false).order('creado_en');
-  if(error){ console.error(error); showToast('No se pudieron cargar los pedidos de equipamiento'); return; }
-  eqPedidos = data || [];
+  // Supabase devuelve como máximo 1000 filas por request. La tabla ya pasó
+  // ese tope, así que paginamos para traerlas TODAS: si no, al ordenar de la
+  // más vieja a la más nueva, las ventas recién cargadas quedaban afuera y
+  // "no aparecían".
+  const paso=1000; let desde=0; let todos=[];
+  for(;;){
+    const {data,error}=await sb.from('equip_pedidos')
+      .select('*, equip_comentarios(*)').eq('anulado',false)
+      .order('creado_en',{ascending:true}).order('id',{ascending:true})
+      .range(desde, desde+paso-1);
+    if(error){
+      console.error(error);
+      showToast('No se pudieron cargar los pedidos de equipamiento');
+      if(!todos.length) return;
+      break;
+    }
+    todos=todos.concat(data||[]);
+    if(!data || data.length<paso) break;   // última página
+    desde+=paso;
+    if(desde>100000) break;                // tope de seguridad
+  }
+  eqPedidos = todos;
   eqRender();
 }
 
@@ -12461,10 +12479,25 @@ async function cargarTsp(){
   });
   if(cu && cu.sucursalFija && fs){ fs.value=cu.sucursalFija; fs.disabled=true; }
 
-  const {data,error}=await sb.from('tsp_contratos')
-    .select('*, tsp_servicios(*)').order('creado_en',{ascending:false});
-  if(error){ console.error(error); showToast('No se pudo cargar el registro de Service Pack'); return; }
-  tspContratos = data || [];
+  // Paginado: arriba de 1000 contratos, sin esto se perdían los más viejos.
+  const pasoC=1000; let desdeC=0; let todosC=[];
+  for(;;){
+    const {data,error}=await sb.from('tsp_contratos')
+      .select('*, tsp_servicios(*)')
+      .order('creado_en',{ascending:false}).order('id',{ascending:false})
+      .range(desdeC, desdeC+pasoC-1);
+    if(error){
+      console.error(error);
+      showToast('No se pudo cargar el registro de Service Pack');
+      if(!todosC.length) return;
+      break;
+    }
+    todosC=todosC.concat(data||[]);
+    if(!data || data.length<pasoC) break;
+    desdeC+=pasoC;
+    if(desdeC>100000) break;
+  }
+  tspContratos = todosC;
   tspRender();
 }
 
@@ -12821,11 +12854,20 @@ async function cargarCasos(){
 
   const cont=document.getElementById('casos-cont');
   try{
-    const {data,error}=await sb.from('tsp_casos')
-      .select('*, tsp_caso_comentarios(*)')
-      .order('creado_en',{ascending:false});
-    if(error) throw error;
-    tspCasos = data || [];
+    // Paginado: arriba de 1000 casos, sin esto se perdían los más viejos.
+    const paso=1000; let desde=0; let todos=[];
+    for(;;){
+      const {data,error}=await sb.from('tsp_casos')
+        .select('*, tsp_caso_comentarios(*)')
+        .order('creado_en',{ascending:false}).order('id',{ascending:false})
+        .range(desde, desde+paso-1);
+      if(error) throw error;
+      todos=todos.concat(data||[]);
+      if(!data || data.length<paso) break;
+      desde+=paso;
+      if(desde>100000) break;
+    }
+    tspCasos = todos;
     casosRender();
   }catch(e){
     console.error(e);
