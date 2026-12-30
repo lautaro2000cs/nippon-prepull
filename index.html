@@ -3818,14 +3818,61 @@ async function editarAsesorEnc(wiseId){
   if(nuevo === null) return; // canceló
   const val = nuevo.trim();
   try{
-    const { error } = await sb.from('encuestas')
+    const { data:upd, error } = await sb.from('encuestas')
       .update({ asesor_override: val || null })
-      .eq('wise_id', wiseId);
+      .eq('wise_id', wiseId)
+      .select('wise_id,asesor_override');   // la clave de encuestas es wise_id
     if(error) throw error;
-    const { data } = await fetchEncuestasPag(ENC_COLS);
-    if(data){ encuestas = aplicarAsesorOverride(data); normalizarSucursales(); }
+
+    // Sin .select() una escritura bloqueada por permisos vuelve sin error y
+    // sin haber tocado nada: parecía que andaba y no cambiaba nada.
+    if(!upd || !upd.length){
+      alert('No se actualizó ninguna encuesta.\n\n'+
+            'La escritura no dio error pero no tocó ninguna fila. Suele ser un permiso '+
+            '(RLS o permiso de columna) sobre "asesor_override", o que el identificador no coincida.\n\n'+
+            'Corré "encuestas-asesor-diagnostico.sql" y pasame lo que devuelve el PASO 2.');
+      return;
+    }
+
+    // Si la base aceptó pero guardó otra cosa, hay un trigger pisando la columna.
+    const guardado = upd[0] && upd[0].asesor_override;
+    if((val || null) !== (guardado || null)){
+      alert('La base guardó algo distinto de lo que mandamos.\n\n'+
+            'Mandamos: '+(val||'(vacío)')+'\nQuedó: '+(guardado||'(vacío)')+'\n\n'+
+            'Probablemente haya un trigger sobre la tabla encuestas pisando la columna.');
+    }
+
+    // Optimista: reflejo el cambio al toque, sin depender del refresco.
+    e.asesor_override = val || null;
+    if(val){
+      if(!e._asesor_wise) e._asesor_wise = e.asesor;
+      e.asesor = val;
+    } else if(e._asesor_wise){
+      e.asesor = e._asesor_wise;
+    }
     renderEncuestas();
-  }catch(err){ alert('No se pudo corregir el asesor: '+(err.message||'error')); }
+    showToast(val ? 'Asesor corregido a '+val : 'Asesor vuelto al de Wise');
+
+    // Y refresco desde la base para dejar todo consistente.
+    try{
+      const { data } = await fetchEncuestasPag(ENC_COLS);
+      if(data){ encuestas = aplicarAsesorOverride(data); normalizarSucursales(); renderEncuestas(); }
+    }catch(e2){ /* si el refresco falla, ya se ve el cambio optimista */ }
+  }catch(err){
+    // Mostramos SIEMPRE el error textual de Supabase, igual que en sucursal.
+    console.error('editarAsesorEnc:', err);
+    const m   = String(err.message || 'error');
+    const det = [err.code, err.details, err.hint].filter(Boolean).join(' · ');
+    const falta = /asesor_override/i.test(m) || /PGRST204/i.test(String(err.code || ''));
+    alert(
+      'No se pudo corregir el asesor.\n\n' +
+      'Error: ' + m + (det ? '\n' + det : '') +
+      (falta
+        ? '\n\n→ Parece que falta la columna, o que Supabase todavía tiene el esquema viejo en caché.\n' +
+          'Corré "encuestas-asesor-diagnostico.sql" y recargá con Ctrl+F5.'
+        : '')
+    );
+  }
 }
 
 // Corregir manualmente la sucursal de una encuesta (solo admin). Permanente:
